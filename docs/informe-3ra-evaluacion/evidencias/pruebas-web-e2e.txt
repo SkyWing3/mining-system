@@ -1,0 +1,22 @@
+npm notice run web-app@0.0.0 npx
+npm notice run 'playwright' test
+[WebServer] npm notice run web-app@0.0.0 dev
+[WebServer] npm notice run vite --host 127.0.0.1 --port 5174
+
+Running 13 tests using 1 worker
+
+  ✓   1 tests/system.spec.ts:93:3 › Mining System › first administrator, empty dashboard and exact light palette (2.6s)
+  ✓   2 tests/system.spec.ts:136:3 › Mining System › create miner and register a manilla from the interface (2.3s)
+  ✓   3 tests/system.spec.ts:164:3 › Mining System › custom role selectors, checkboxes and modal keyboard navigation (1.1s)
+  ✓   4 tests/system.spec.ts:211:3 › Mining System › instant messages, telemetry, alert review and reconnect recovery (2.3s)
+  ✓   5 tests/system.spec.ts:248:3 › Mining System › custom message filters, search clearing and tooltips (2.3s)
+  ✓   6 tests/system.spec.ts:281:3 › Mining System › mobile navigation and device readings (995ms)
+  ✓   7 tests/system.spec.ts:295:3 › Mining System › audit every screen and use the assignment dropdown by touch (2.5s)
+  ✓   8 tests/system.spec.ts:333:3 › Mining System › live readings update in place without reloading the device list (1.7s)
+  ✓   9 tests/system.spec.ts:376:3 › Mining System › notices reach the manilla and show its confirmation live (1.6s)
+  ✓  10 tests/system.spec.ts:405:3 › Mining System › voice messages arrive live, play and are marked as listened (876ms)
+  ✓  11 tests/system.spec.ts:430:3 › Mining System › live monitor fits a phone screen (910ms)
+  ✓  12 tests/system.spec.ts:440:3 › Mining System › layout fits a short laptop screen and a phone without horizontal scroll (2.0s)
+  ✓  13 tests/system.spec.ts:463:3 › Mining System › user updates, activity and password change (1.6s)
+
+  13 passed (26.6s)

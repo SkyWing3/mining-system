@@ -35,9 +35,11 @@ ejecuta.
 
 ## Conexiones
 
-Para el montaje definitivo hay una placa portadora con batería, cargador y
-conectores para los módulos: ver [`pcb/manilla-portadora`](../pcb/manilla-portadora/README.md).
-En esa placa el buzzer se activa en alto (`config set {"alerts":{"buzzer":{"active_high":true}}}`).
+Para el montaje definitivo está la manilla v2: un brazalete donde todos los módulos se enchufan.
+Ver [`pcb/manilla-v2`](../pcb/manilla-v2/README.md).
+- **Pines:** usa los mismos de la configuración de fábrica. El buzzer queda activo en bajo, como en la protoboard.
+- **Brazo derecho:** `config set {"display":{"rotate":2},"buttons":{"up":6,"down":5}}`.
+- **Placa v1:** en la [`pcb/manilla-portadora`](../pcb/manilla-portadora/README.md) el buzzer se activa en alto (`config set {"alerts":{"buzzer":{"active_high":true}}}`).
 La tabla siguiente es para el montaje en protoboard.
 
 Todos los módulos se alimentan con **3,3 V** desde el pin 3V3 de la placa, como en

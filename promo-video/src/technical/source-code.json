@@ -1,0 +1,341 @@
+{
+  "routes": {
+    "path": "backend/Extensions/ApplicationBuilderExtensions.cs",
+    "blocks": [
+      {
+        "start": 33,
+        "lines": [
+          "        app.UseCors();",
+          "        app.UseMiddleware<RequestGuardMiddleware>();",
+          "        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });",
+          "        app.UseAuthentication();",
+          "        app.UseAuthorization();",
+          "        app.UseRateLimiter();",
+          "",
+          "        if (app.Environment.IsDevelopment()) app.MapOpenApi();",
+          "        app.MapGet(\"/health\", () => Results.Ok(new { status = \"ok\", service = \"Mining System\" }));",
+          "        app.MapControllers();",
+          "        app.MapHub<MiningHub>(\"/hubs/mining\", hub => hub.CloseOnAuthenticationExpiration = true);",
+          "        app.MapGet(\"/ws/device\", (HttpContext context, DeviceSocketHandler handler) => handler.HandleAsync(context));"
+        ]
+      }
+    ]
+  },
+  "device": {
+    "path": "backend/Realtime/DeviceFrameProcessor.cs",
+    "blocks": [
+      {
+        "start": 31,
+        "lines": [
+          "    public async Task<AckFrame> ProcessAsync(string key, DeviceFrame frame, CancellationToken cancellationToken)",
+          "    {",
+          "        var device = await authenticator.AuthenticateAsync(key, cancellationToken)",
+          "            ?? throw new DeviceProtocolException(\"Credencial inválida o manilla desactivada.\", DeviceErrorCodes.Unauthorized);",
+          "        if (device.User is { Active: false })",
+          "            throw new DeviceProtocolException(\"El minero está desactivado.\", DeviceErrorCodes.Unauthorized);"
+        ]
+      },
+      {
+        "start": 43,
+        "lines": [
+          "            case DeviceFrameTypes.Heartbeat:",
+          "                device.LastSeenAt = now;",
+          "                await db.SaveChangesAsync(cancellationToken);",
+          "                ack = new AckFrame(null, null, false, now, new DeviceIdentity(device.Name, device.User?.Name, device.Zone));",
+          "                break;",
+          "            case DeviceFrameTypes.Telemetry:",
+          "                await telemetry.RecordAsync(device, frame, now, cancellationToken);",
+          "                ack = new AckFrame(null, null, false, now);",
+          "                break;",
+          "            case DeviceFrameTypes.Message:",
+          "                var (message, duplicate) = await messages.RecordFromDeviceAsync(device, frame, now, cancellationToken);",
+          "                ack = new AckFrame(frame.ClientMessageId, message.Id, duplicate, now);",
+          "                break;",
+          "            case DeviceFrameTypes.NoticeAck:",
+          "                await notices.AcknowledgeAsync(device, frame, now, cancellationToken);",
+          "                ack = new AckFrame(null, null, false, now, NoticeId: frame.NoticeId);",
+          "                break;"
+        ]
+      }
+    ]
+  },
+  "telemetry": {
+    "path": "backend/Services/TelemetryService.cs",
+    "blocks": [
+      {
+        "start": 83,
+        "lines": [
+          "    public async Task<ReadingDto> RecordAsync(MiningDevice device, DeviceFrame frame, DateTime now, CancellationToken cancellationToken)",
+          "    {",
+          "        TelemetryLimits.Validate(frame);",
+          "        var reading = new Reading",
+          "        {",
+          "            DeviceId = device.Id,",
+          "            MinerName = device.User?.Name ?? \"\",",
+          "            DeviceName = device.Name,",
+          "            Zone = device.Zone,",
+          "            TemperatureC = frame.TemperatureC,",
+          "            ObjectTemperatureC = frame.ObjectTemperatureC,",
+          "            GasPpm = frame.GasPpm,",
+          "            GasVoltage = frame.GasVoltage,",
+          "            BatteryPercent = frame.BatteryPercent,",
+          "            Level = frame.Level ?? AlertLevels.Normal,",
+          "            Simulated = frame.Simulated ?? false,",
+          "            ReceivedAt = now,",
+          "        };",
+          "        var interval = TimeSpan.FromSeconds(options.Value.Telemetry.PersistIntervalSeconds);",
+          "        var persist = policy.ShouldPersist(device.Id, ReadingContext.Of(reading), now, interval);",
+          "        if (persist) db.Readings.Add(reading);"
+        ]
+      },
+      {
+        "start": 104,
+        "lines": [
+          "        device.LastSeenAt = now;",
+          "        try",
+          "        {",
+          "            await db.SaveChangesAsync(cancellationToken);",
+          "        }",
+          "        catch",
+          "        {",
+          "            if (persist) policy.Forget(device.Id);",
+          "            throw;",
+          "        }",
+          "",
+          "        var live = ReadingDto.From(reading, persist);",
+          "        cache.Set(device.Id, live);",
+          "        await hub.Clients.All.TelemetryReceived(new TelemetryEventDto(device.Id, live));",
+          "        return live;"
+        ]
+      }
+    ]
+  },
+  "realtime": {
+    "path": "web-app/src/realtime/useRealtime.ts",
+    "blocks": [
+      {
+        "start": 35,
+        "lines": [
+          "    const connection = new HubConnectionBuilder()",
+          "      .withUrl('/hubs/mining', { transport: HttpTransportType.WebSockets, skipNegotiation: true })",
+          "      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: context => Math.min(1000 * 2 ** Math.min(context.previousRetryCount, 5), 20000) })",
+          "      .configureLogging(LogLevel.Error)",
+          "      .build()",
+          "",
+          "    connection.on('MessageReceived', (message: Message) => current.current.messageReceived(message))",
+          "    connection.on('MessageReviewed', (message: Message) => current.current.messageReviewed(message))",
+          "    connection.on('TelemetryReceived', (event: TelemetryEvent) => current.current.telemetryReceived(event))",
+          "    connection.on('VoiceMessageReceived', (voice: VoiceMessage) => current.current.voiceMessageReceived(voice))",
+          "    connection.on('VoiceMessageReviewed', (voice: VoiceMessage) => current.current.voiceMessageReviewed(voice))",
+          "    connection.on('NoticeUpdated', (notice: Notice) => current.current.noticeUpdated(notice))",
+          "    connection.on('SystemChanged', (category: ChangeCategory) => current.current.systemChanged(category))"
+        ]
+      },
+      {
+        "start": 49,
+        "lines": [
+          "    connection.onreconnecting(() => {",
+          "      if (disposed) return",
+          "      setStatus('connecting')",
+          "      current.current.resynchronize()",
+          "    })",
+          "    connection.onreconnected(() => {",
+          "      if (disposed) return",
+          "      setStatus('online')",
+          "      current.current.resynchronize()",
+          "    })"
+        ]
+      }
+    ]
+  },
+  "message": {
+    "path": "backend/Services/MessageService.cs",
+    "blocks": [
+      {
+        "start": 73,
+        "lines": [
+          "    public async Task<(MiningMessage Message, bool Duplicate)> RecordFromDeviceAsync(MiningDevice device, DeviceFrame frame, DateTime now, CancellationToken cancellationToken)",
+          "    {",
+          "        if (!device.HasActiveMiner || device.User is null)",
+          "            throw new DeviceProtocolException(\"La manilla necesita un minero asignado.\", DeviceErrorCodes.Unassigned);",
+          "        var kind = MessageCatalog.Find(frame.Code) ?? throw new DeviceProtocolException(\"Mensaje fuera del catálogo.\");",
+          "        if (string.IsNullOrWhiteSpace(frame.ClientMessageId) || frame.ClientMessageId.Length > 80)",
+          "            throw new DeviceProtocolException(\"Identificador de mensaje inválido.\");",
+          "        if (frame.SentAt is null || frame.SentAt.Value.UtcDateTime > now.AddMinutes(5))",
+          "            throw new DeviceProtocolException(\"Fecha de envío inválida.\");",
+          "        var detail = NormalizeDetail(kind, frame.Detail);",
+          "",
+          "        MiningMessage? message;",
+          "        bool duplicate;",
+          "        using (await mutations.AcquireAsync(cancellationToken))",
+          "        {",
+          "            message = await db.Messages.FirstOrDefaultAsync(x => x.DeviceId == device.Id && x.ClientMessageId == frame.ClientMessageId, cancellationToken);",
+          "            duplicate = message is not null;",
+          "            if (message is not null && message.Code != kind.Code)",
+          "                throw new DeviceProtocolException(\"El identificador ya pertenece a otro mensaje.\");",
+          "            if (message is null)"
+        ]
+      },
+      {
+        "start": 93,
+        "lines": [
+          "            {",
+          "                message = new MiningMessage",
+          "                {",
+          "                    DeviceId = device.Id,",
+          "                    ClientMessageId = frame.ClientMessageId,",
+          "                    Code = kind.Code,",
+          "                    Detail = detail,",
+          "                    MinerName = device.User.Name,",
+          "                    DeviceName = device.Name,",
+          "                    Zone = device.Zone,",
+          "                    SentAt = Clock.Truncate(frame.SentAt.Value.UtcDateTime),",
+          "                    ReceivedAt = now,",
+          "                };",
+          "                db.Messages.Add(message);",
+          "            }",
+          "            device.LastSeenAt = now;",
+          "            await db.SaveChangesAsync(cancellationToken);",
+          "        }",
+          "        if (!duplicate) await hub.Clients.All.MessageReceived(MessageDto.From(message));",
+          "        return (message, duplicate);"
+        ]
+      }
+    ]
+  },
+  "voice": {
+    "path": "backend/Services/VoiceService.cs",
+    "blocks": [
+      {
+        "start": 43,
+        "lines": [
+          "        var limits = options.Value.Voice;",
+          "        var audio = await ReadLimitedAsync(upload.Body, limits.MaxBytes, cancellationToken);",
+          "        var info = WavInspector.Inspect(audio);",
+          "        if (info.DurationMs < MinSeconds * 1000 || info.DurationMs > limits.MaxSeconds * 1000)",
+          "            throw DomainException.Invalid($\"La grabación debe durar entre {MinSeconds} y {limits.MaxSeconds} segundos.\");",
+          "",
+          "        var relativePath = Path.Combine(now.ToString(\"yyyy\"), now.ToString(\"MM\"), $\"{Guid.NewGuid():N}.wav\");",
+          "        var fullPath = Path.Combine(paths.VoiceDirectory, relativePath);",
+          "        await WriteAtomicallyAsync(fullPath, audio, cancellationToken);",
+          "",
+          "        var voice = new VoiceMessage",
+          "        {",
+          "            DeviceId = device.Id,",
+          "            ClientMessageId = upload.ClientMessageId,",
+          "            MinerName = device.User.Name,",
+          "            DeviceName = device.Name,",
+          "            Zone = device.Zone,",
+          "            RecordedAt = Clock.Truncate(upload.RecordedAt.UtcDateTime),",
+          "            ReceivedAt = now,",
+          "            DurationMs = info.DurationMs,",
+          "            SampleRate = info.SampleRate,",
+          "            SizeBytes = audio.Length,",
+          "            StoragePath = relativePath,"
+        ]
+      },
+      {
+        "start": 67,
+        "lines": [
+          "        try",
+          "        {",
+          "            using (await mutations.AcquireAsync(cancellationToken))",
+          "            {",
+          "                device.LastSeenAt = now;",
+          "                db.VoiceMessages.Add(voice);",
+          "                await db.SaveChangesAsync(cancellationToken);",
+          "            }",
+          "        }",
+          "        catch (DbUpdateException)",
+          "        {",
+          "            // A concurrent retry stored the same recording first.",
+          "            File.Delete(fullPath);",
+          "            db.ChangeTracker.Clear();",
+          "            var stored = await db.VoiceMessages.AsNoTracking()",
+          "                .FirstOrDefaultAsync(x => x.DeviceId == device.Id && x.ClientMessageId == upload.ClientMessageId, cancellationToken);",
+          "            if (stored is null) throw;",
+          "            return new VoiceUploadResult(VoiceMessageDto.From(stored), true);",
+          "        }",
+          "",
+          "        var dto = VoiceMessageDto.From(voice);",
+          "        await hub.Clients.All.VoiceMessageReceived(dto);",
+          "        return new VoiceUploadResult(dto, false);"
+        ]
+      }
+    ]
+  },
+  "migrations": {
+    "path": "backend/Extensions/ApplicationBuilderExtensions.cs",
+    "blocks": [
+      {
+        "start": 10,
+        "lines": [
+          "    // Applies migrations and runs one-off commands. Returns true when the process should exit.",
+          "    public static async Task<bool> PrepareDatabaseAsync(this WebApplication app)",
+          "    {",
+          "        using var scope = app.Services.CreateScope();",
+          "        var db = scope.ServiceProvider.GetRequiredService<MiningDb>();",
+          "        if (app.Configuration[\"export-schema\"] is { } schemaPath)",
+          "        {",
+          "            await File.WriteAllTextAsync(schemaPath, db.Database.GenerateCreateScript());",
+          "            return true;",
+          "        }",
+          "        await db.Database.MigrateAsync();",
+          "        if (app.Configuration[\"import-legacy\"] is { } importPath)",
+          "        {"
+        ]
+      }
+    ]
+  },
+  "indexes": {
+    "path": "backend/Data/Configurations/EntityConfigurations.cs",
+    "blocks": [
+      {
+        "start": 54,
+        "lines": [
+          "    public void Configure(EntityTypeBuilder<MiningMessage> entity)",
+          "    {",
+          "        entity.ToTable(\"Messages\");",
+          "        entity.Property(x => x.DeviceId).HasMaxLength(32);",
+          "        entity.Property(x => x.ClientMessageId).HasMaxLength(80);",
+          "        entity.Property(x => x.Code).HasMaxLength(16);",
+          "        entity.Property(x => x.Detail).HasMaxLength(120);",
+          "        entity.Property(x => x.MinerName).HasMaxLength(100);",
+          "        entity.Property(x => x.DeviceName).HasMaxLength(60);",
+          "        entity.Property(x => x.Zone).HasMaxLength(100);",
+          "        entity.Property(x => x.ReviewedBy).HasMaxLength(100);",
+          "        entity.HasIndex(x => new { x.DeviceId, x.ClientMessageId }).IsUnique();",
+          "        entity.HasIndex(x => x.ReceivedAt);",
+          "        entity.ToTable(table =>",
+          "        {",
+          "            table.HasCheckConstraint(\"CK_Messages_ClientMessageId\", \"CHAR_LENGTH(`ClientMessageId`) >= 1\");",
+          "            table.HasCheckConstraint(\"CK_Messages_Review\", \"(`ReviewedAt` IS NULL) = (`ReviewedBy` IS NULL)\");"
+        ]
+      },
+      {
+        "start": 77,
+        "lines": [
+          "    public void Configure(EntityTypeBuilder<Reading> entity)",
+          "    {",
+          "        entity.ToTable(\"Readings\");",
+          "        entity.Property(x => x.DeviceId).HasMaxLength(32);",
+          "        entity.Property(x => x.MinerName).HasMaxLength(100);",
+          "        entity.Property(x => x.DeviceName).HasMaxLength(60);",
+          "        entity.Property(x => x.Zone).HasMaxLength(100);",
+          "        entity.Property(x => x.Level).HasMaxLength(16);",
+          "        entity.HasIndex(x => new { x.DeviceId, x.ReceivedAt });",
+          "        entity.HasIndex(x => new { x.MinerName, x.ReceivedAt });",
+          "        entity.ToTable(table =>",
+          "        {",
+          "            table.HasCheckConstraint(\"CK_Readings_Measurement\",",
+          "                \"`TemperatureC` IS NOT NULL OR `ObjectTemperatureC` IS NOT NULL OR `GasPpm` IS NOT NULL OR `GasVoltage` IS NOT NULL OR `BatteryPercent` IS NOT NULL\");",
+          "            table.HasCheckConstraint(\"CK_Readings_Temperature\", \"`TemperatureC` IS NULL OR `TemperatureC` BETWEEN -50 AND 150\");",
+          "            table.HasCheckConstraint(\"CK_Readings_ObjectTemperature\", \"`ObjectTemperatureC` IS NULL OR `ObjectTemperatureC` BETWEEN -70 AND 380\");",
+          "            table.HasCheckConstraint(\"CK_Readings_Gas\", \"`GasPpm` IS NULL OR `GasPpm` BETWEEN 0 AND 1000000\");",
+          "            table.HasCheckConstraint(\"CK_Readings_GasVoltage\", \"`GasVoltage` IS NULL OR `GasVoltage` BETWEEN 0 AND 5.5\");",
+          "            table.HasCheckConstraint(\"CK_Readings_Battery\", \"`BatteryPercent` IS NULL OR `BatteryPercent` BETWEEN 0 AND 100\");"
+        ]
+      }
+    ]
+  }
+}

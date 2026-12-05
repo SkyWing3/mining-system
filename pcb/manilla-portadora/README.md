@@ -1,5 +1,11 @@
 # Placa portadora de la manilla (v1)
 
+> **Reemplazada por la [manilla v2](../manilla-v2/README.md).** La v2 es un brazalete con correas donde todos los módulos se enchufan:
+> - cargador y elevador en módulos, en lugar de chips sueltos;
+> - pantalla y botones de 12 mm ubicados para usarla en el antebrazo.
+>
+> Esta carpeta queda como referencia.
+
 PCB de doble cara para la **ESP32-S3-DevKitC-1 N16R8**. La DevKitC se enchufa en
 dos zócalos y la placa agrega:
 - la carga y protección de la batería LiPo,

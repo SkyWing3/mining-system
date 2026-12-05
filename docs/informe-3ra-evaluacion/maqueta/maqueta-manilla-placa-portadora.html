@@ -1,0 +1,935 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Maqueta de la manilla</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sala de control clara del proyecto; visor 3D con panel de piezas a la derecha y la guía en bandas con líneas finas. */
+:root {
+  --sand: #dec1af;
+  --earth: #491a06;
+  --charcoal: #373946;
+  --wine: #852a3b;
+  --plum: #6c4b68;
+
+  --bg: #fbf6f3;
+  --surface: #ffffff;
+  --surface-2: #f7eee8;
+  --stage: #f2e9e3;
+  --ink: #373946;
+  --ink-2: #5d5f6b;
+  --line: #e4e2e3;
+  --line-strong: #cbc9cd;
+  --accent: #852a3b;
+  --accent-ink: #ffffff;
+  --accent-soft: #f4e6e8;
+  --chip: #f3e7df;
+  --chip-ink: #491a06;
+  --code: #f4ede8;
+
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r1: 2px;
+  --r2: 4px;
+  --r3: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #18191f;
+    --surface: #21222a;
+    --surface-2: #282932;
+    --stage: #131419;
+    --ink: #ece6e1;
+    --ink-2: #b3afb0;
+    --line: #33343e;
+    --line-strong: #484955;
+    --accent: #dec1af;
+    --accent-ink: #2a1a12;
+    --accent-soft: #3a2e2a;
+    --chip: #30312b;
+    --chip-ink: #dec1af;
+    --code: #1e1f26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #18191f;
+  --surface: #21222a;
+  --surface-2: #282932;
+  --stage: #131419;
+  --ink: #ece6e1;
+  --ink-2: #b3afb0;
+  --line: #33343e;
+  --line-strong: #484955;
+  --accent: #dec1af;
+  --accent-ink: #2a1a12;
+  --accent-soft: #3a2e2a;
+  --chip: #30312b;
+  --chip-ink: #dec1af;
+  --code: #1e1f26;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--code); padding: 1px 5px; border-radius: var(--r1); }
+a { color: var(--accent); }
+
+/* Cabecera */
+.top { padding-block: 36px 22px; display: grid; gap: 10px; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -0.01em; }
+.lead { max-width: 68ch; color: var(--ink-2); font-size: 16.5px; }
+
+/* Visor */
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surface);
+  overflow: hidden;
+}
+.stage-col { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; border-right: 1px solid var(--line); }
+.variant-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-bottom: 1px solid var(--line);
+}
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r2); overflow: hidden; }
+.seg button {
+  font: 500 13.5px/1 var(--font-sans);
+  padding: 9px 13px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.dims { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); }
+.stage {
+  position: relative;
+  height: clamp(380px, 58vh, 600px);
+  background: var(--stage);
+  touch-action: none;
+}
+.stage canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.hint {
+  position: absolute; left: 12px; bottom: 10px;
+  font-size: 12px; color: var(--ink-2);
+  background: color-mix(in srgb, var(--stage) 82%, transparent);
+  padding: 3px 8px; border-radius: var(--r2);
+  pointer-events: none;
+}
+.stage-fallback {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-2);
+}
+.stage-fallback[hidden] { display: none; }
+.tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 12px 14px; border-top: 1px solid var(--line);
+}
+.tools label { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.tools input[type="range"] { width: 150px; accent-color: var(--accent); }
+.tools input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+.views { display: inline-flex; gap: 6px; margin-left: auto; }
+.views button, .btn-ghost {
+  font: 500 12.5px/1 var(--font-sans);
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.views button:hover, .seg button:hover:not([aria-pressed="true"]) { background: var(--surface-2); }
+button:focus-visible, input:focus-visible, .part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Panel de piezas */
+.side { display: grid; grid-template-rows: auto 1fr; min-width: 0; max-height: calc(clamp(380px, 58vh, 600px) + 112px); }
+.detail { padding: 16px 16px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; background: var(--surface-2); }
+.detail h2 { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.02em;
+  padding: 2px 7px; border-radius: var(--r1);
+  background: var(--chip); color: var(--chip-ink);
+}
+.detail .role { font-size: 14px; }
+.detail dl { margin: 0; display: grid; gap: 8px; }
+.detail dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); }
+.detail dd { margin: 2px 0 0; font-size: 13.5px; }
+.detail ul { margin: 2px 0 0; padding-left: 16px; display: grid; gap: 2px; }
+.detail .wires li { font-family: var(--font-mono); font-size: 12.3px; }
+.parts { overflow-y: auto; padding: 8px; display: grid; align-content: start; gap: 2px; }
+.parts-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); padding: 6px 8px 4px; }
+.part {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; text-align: left; padding: 8px; border: 0; border-radius: var(--r2);
+  background: transparent; color: var(--ink); font: 14px/1.3 var(--font-sans); cursor: pointer;
+}
+.part:hover { background: var(--surface-2); }
+.part[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.part small { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+
+/* Guía */
+.guide { display: grid; gap: 0; margin-top: 36px; }
+.band { padding-block: 34px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; }
+.band > header { display: grid; gap: 6px; align-content: start; }
+.band h2 { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.band .kicker { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+.body { display: grid; gap: 16px; min-width: 0; }
+.body > p { max-width: 70ch; }
+.verdict {
+  border: 1px solid var(--line-strong); border-radius: var(--r3); padding: 14px 16px;
+  display: grid; gap: 6px; background: var(--surface);
+}
+.verdict strong { font-weight: 600; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r3); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); font-weight: 500; background: var(--surface-2); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.mono, td .mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.yes { color: var(--ink); font-weight: 600; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--line); border-radius: var(--r3); padding: 14px 15px; display: grid; gap: 8px; align-content: start; background: var(--surface); }
+.card h3 { font-size: 15.5px; font-weight: 600; }
+.card .meta { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+.card.pick { border-color: var(--accent); }
+.card .pickflag { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent); }
+.tips { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 74ch; }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 12px; max-width: 76ch; }
+.steps li::marker { font-family: var(--font-mono); color: var(--ink-2); }
+pre { margin: 6px 0 0; background: var(--code); padding: 10px 12px; border-radius: var(--r2); overflow-x: auto; font-size: 12.5px; }
+pre code { background: none; padding: 0; }
+.shop { columns: 2; column-gap: 28px; margin: 0; padding-left: 18px; max-width: 80ch; }
+.shop li { break-inside: avoid; margin-bottom: 6px; }
+.note { font-size: 13.5px; color: var(--ink-2); max-width: 74ch; }
+.foot { padding-block: 26px 40px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 13px; }
+
+@media (max-width: 960px) {
+  .viewer { grid-template-columns: minmax(0, 1fr); }
+  .stage-col { border-right: 0; border-bottom: 1px solid var(--line); }
+  .side { max-height: none; }
+  .parts { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); max-height: 260px; }
+  .parts-title { grid-column: 1 / -1; }
+  .band { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cols3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .stage { height: 380px; }
+  .views { margin-left: 0; }
+  .shop { columns: 1; }
+  .tools input[type="range"] { width: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Mining System · maqueta sobre la placa portadora v1</div>
+    <h1>Maqueta de la manilla</h1>
+    <p class="lead">La manilla armada alrededor de la placa que se diseñó en KiCad: la ESP32-S3-DevKitC-1 enchufada en la placa portadora, los módulos con cables JST, la batería y la caja impresa. Las posiciones de la placa salen de KiCad; las de la caja, los módulos y la batería son una propuesta: mide tus piezas antes de imprimir.</p>
+  </header>
+
+  <section class="viewer" aria-label="Modelo 3D de la manilla">
+    <div class="stage-col">
+      <div class="variant-bar">
+        <div class="seg" role="group" aria-label="Versión">
+          <button type="button" aria-pressed="true">Maqueta v1 · placa portadora + DevKitC-1</button>
+        </div>
+        <span class="dims" id="dims">Caja ≈ 76 × 64 × 36 mm · batería adentro</span>
+      </div>
+      <div class="stage" id="stage">
+        <div class="stage-fallback" id="stage-fallback" hidden>Tu navegador no pudo iniciar WebGL. La guía de abajo tiene la misma información.</div>
+        <span class="hint">Arrastra para girar · rueda o pellizco para acercar · toca una pieza</span>
+      </div>
+      <div class="tools">
+        <label for="explode">Despiece <input type="range" id="explode" min="0" max="100" value="55"></label>
+        <label for="show-case"><input type="checkbox" id="show-case" checked> Caja</label>
+        <label for="show-wrist"><input type="checkbox" id="show-wrist" checked> Muñeca y correa</label>
+        <div class="views" role="group" aria-label="Vistas">
+          <button type="button" data-view="iso">Isométrica</button>
+          <button type="button" data-view="top">Superior</button>
+          <button type="button" data-view="front">Frente</button>
+          <button type="button" data-view="side">Lateral</button>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="detail" id="detail" aria-live="polite"></div>
+      <div class="parts" id="parts" role="group" aria-label="Piezas"></div>
+    </aside>
+  </section>
+
+  <div class="guide">
+    <section class="band" id="placa">
+      <header>
+        <span class="kicker">Punto de partida</span>
+        <h2>La placa portadora manda</h2>
+      </header>
+      <div class="body">
+        <p>La manilla ya no se arma sobre una Raspberry Pi Zero 2 W con placa perforada: el firmware de <code>esp32-device/</code> corre en la ESP32-S3-DevKitC-1 N16R8 y la placa portadora v1 (54 × 66 mm, dos capas) reúne todo lo demás. La maqueta se diseña alrededor de esa placa.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Va en la placa</th><th>Va por cable JST</th><th>Va en la caja</th></tr></thead>
+            <tbody>
+              <tr><td>DevKitC-1 en los zócalos J1/J3, cargador TP4056, protección DW01A, elevador MT3608, USB-C de carga, pulsadores, LED RGB, buzzer y etapa del motor</td><td>OLED (J5), MLX90614 (J6), SEN0564 (J7), INMP441 (J8), batería (J4), motor (J9) e interruptor (J10)</td><td>Ventana de la OLED, extensiones de los pulsadores, guía de luz del LED, agujeros del buzzer y del micrófono, lente del MLX90614, rejilla del CO, ranuras de USB e interruptor</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="verdict">
+          <strong>Cambios respecto de la maqueta original</strong>
+          <p>Sin ADS1115 (el SEN0564 va al ADC1 del ESP32-S3), sin placa perforada (la PCB lleva los rieles y las etapas de potencia), batería dentro de la caja y lente del MLX90614 hacia afuera: el sistema mide superficies, no temperatura corporal.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="cables">
+      <header>
+        <span class="kicker">Maqueta v1</span>
+        <h2>Mapa de cables</h2>
+      </header>
+      <div class="body">
+        <p>Dentro de la caja hay solo siete cables JST XH de paso 2,5 mm (el pin 1 es el cuadrado). Los pines coinciden con <code>esp32-device/config/settings.example.json</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Conector</th><th>Hilos</th><th>Va a</th><th>Nota</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">J5 · 4 hilos</th><td class="mono">GND · 3V3 · SCL · SDA</td><td>OLED SSD1306</td><td>GPIO9 / GPIO8, dirección 0x3C</td></tr>
+              <tr><th scope="row">J6 · 4 hilos</th><td class="mono">3V3 · GND · SCL · SDA</td><td>MLX90614</td><td>Mismo bus, 0x5A, 100 kHz</td></tr>
+              <tr><th scope="row">J7 · 3 hilos</th><td class="mono">3V3 · GND · salida</td><td>SEN0564</td><td>GPIO4 (ADC1, 11 dB)</td></tr>
+              <tr><th scope="row">J8 · 6 hilos</th><td class="mono">VDD · GND · SD · SCK · WS · L/R</td><td>INMP441</td><td>GPIO40 / 41 / 42; L/R a GND</td></tr>
+              <tr><th scope="row">J4 · 2 hilos</th><td class="mono">BAT+ · BAT−</td><td>LiPo 1S</td><td>Adaptador JST-SYP → XH; respetar la polaridad</td></tr>
+              <tr><th scope="row">J9 · 2 hilos</th><td class="mono">+ (3V3) · −</td><td>Motor vibrador</td><td>Q5 AO3400A por GPIO10</td></tr>
+              <tr><th scope="row">J10 · 2 hilos</th><td class="mono">SYS · SYS_ON</td><td>Interruptor</td><td>Apagado, la batería se sigue cargando</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="aberturas">
+      <header>
+        <span class="kicker">Caja en PETG</span>
+        <h2>Aberturas</h2>
+      </header>
+      <div class="body">
+        <ul class="tips">
+          <li><strong>Tapa.</strong> Ventana de 24 × 13 mm para la OLED, tres agujeros de 7,2 mm para las extensiones de los pulsadores, 3,4 mm para la guía de luz del LED, cuatro de 1,6 mm sobre el buzzer y uno de 2,2 mm para el micrófono.</li>
+          <li><strong>Pared derecha.</strong> Agujero de 10 mm para la lente del MLX90614 y rejilla de cuatro ranuras de 1,4 mm frente al SEN0564.</li>
+          <li><strong>Pared inferior.</strong> Ranura del USB-C de carga (J2) a la altura de la placa y otra, más arriba, para los USB de la DevKitC (grabación y consola).</li>
+          <li><strong>Pared izquierda.</strong> Ranura del interruptor deslizante.</li>
+          <li><strong>Base.</strong> Dos columnas M2 para la placa (H1 y H2) y dos pasos de 22 mm para la correa.</li>
+          <li><strong>Pared superior.</strong> Sin metal ni batería delante: es el extremo de la antena de la DevKitC.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="armado">
+      <header>
+        <span class="kicker">Paso a paso</span>
+        <h2>Armado y puesta en marcha</h2>
+      </header>
+      <div class="body">
+        <ol class="steps">
+          <li><strong>Prueba en protoboard.</strong> Antes de fabricar, conecta los módulos a la DevKitC con la tabla de <code>esp32-device/README.md</code> y graba el firmware.
+            <pre><code>pio test -e native
+pio run -e esp32-s3-n16r8 -t upload
+pio device monitor</code></pre></li>
+          <li><strong>Fabrica y suelda la placa.</strong> SMD de la cara inferior, SMD de la superior, conectores inferiores y piezas de agujero pasante. Sin la DevKitC, mide 5,1 V en el cátodo de D4 y 4,7 V en J1-21.</li>
+          <li><strong>Configura la manilla.</strong> Por la consola: Wi-Fi, central, credencial y el buzzer activo en alto de esta placa.
+            <pre><code>config set {"wifi":{"ssid":"RedMina","password":"…"},"connection":{"url":"ws://franco-rasp4.local/ws/device","api_key":"…"},"alerts":{"buzzer":{"active_high":true}}}</code></pre></li>
+          <li><strong>Prueba cada zona.</strong> <code>i2c scan</code> debe ver 0x3C y 0x5A; <code>test outputs</code> enciende el LED en rojo, verde y azul, da dos pitidos y una vibración; <code>test buttons</code> muestra cada pulsación; <code>status</code> resume Wi-Fi, central, hora, colas y memoria.</li>
+          <li><strong>Calibra el CO.</strong> Precalienta el SEN0564 más de 24 h si es nuevo; luego <code>calibrate co baseline</code> y <code>calibrate co reference &lt;ppm&gt;</code>. Sin gas de referencia, <code>calibrate co estimate</code> sirve solo para demostrar las alarmas.</li>
+          <li><strong>Imprime y cierra la caja.</strong> Primera prueba de calce en PLA y la definitiva en PETG. Kapton bajo la placa, termorretráctil en los empalmes, espuma alrededor del micrófono y la batería al final, con el interruptor apagado.</li>
+          <li><strong>Prueba de punta a punta.</strong> Registra la manilla en la web, envía un reporte desde la OLED, graba un mensaje de voz y envía un aviso desde la central hasta que el minero lo confirme con Enter.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band" id="pequena">
+      <header>
+        <span class="kicker">Versión 2</span>
+        <h2>Cómo hacerla más pequeña</h2>
+      </header>
+      <div class="body">
+        <ul class="tips">
+          <li><strong>Zócalos de perfil bajo o DevKitC soldada.</strong> Los zócalos de 8,5 mm dejan 11 mm entre placas; bajo la DevKitC el componente más alto (el USB-C) mide 3,2 mm.</li>
+          <li><strong>Conectores de módulos en la cara inferior.</strong> Es la idea de la v2 del README de la placa: acercarla al tamaño de la DevKitC (26 × 63 mm).</li>
+          <li><strong>Batería en una cápsula de la correa.</strong> Baja la caja y reparte el peso.</li>
+          <li><strong>Módulo ESP32-S3-WROOM-1 soldado en la placa.</strong> Elimina la DevKitC completa; es el paso que más reduce el alto.</li>
+        </ul>
+        <p class="note">Autonomía estimada con la LiPo de 1000 mAh (3,7 Wh): entre unas 5 y 11 h según el consumo real (60–130 mA a 3,3 V) y una eficiencia de ~60 % entre el elevador y el regulador de la DevKitC. Hay que medirla con el firmware en la placa.</p>
+      </div>
+    </section>
+
+    <section class="band" id="compras">
+      <header>
+        <span class="kicker">Además de la placa y los módulos</span>
+        <h2>Lista de compras</h2>
+      </header>
+      <div class="body">
+        <ul class="shop">
+          <li>Filamento PETG (caja) y PLA (prueba de calce)</li>
+          <li>Pulsadores 6 × 6 mm de 13 mm de alto</li>
+          <li>Varilla acrílica de 3 mm para la guía de luz</li>
+          <li>7 cables JST XH (2, 2, 2, 3, 4, 4 y 6 hilos)</li>
+          <li>Adaptador JST-SYP → JST XH de 2 pines</li>
+          <li>Interruptor deslizante pequeño</li>
+          <li>Tornillos M2 de 6 mm e insertos</li>
+          <li>Correa de velcro de 22 mm</li>
+          <li>Cinta kapton y doble faz de espuma</li>
+          <li>Anillo de espuma para el micrófono</li>
+          <li>Termorretráctil de 1,5 y 3 mm</li>
+          <li>Malla fina para la rejilla del CO</li>
+        </ul>
+        <p class="note">La LiPo no se perfora ni se aplasta, y no se deja cargando sin supervisión. Si se hincha, se retira.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">Posiciones de la placa tomadas de <code>pcb/manilla-portadora/manilla-portadora.kicad_pcb</code>; pines, comandos y valores de <code>esp32-device/</code> (rama develop). Caja, módulos y batería: propuesta con medidas aproximadas.</footer>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* Maqueta de la manilla sobre la placa portadora v1.
+   Coordenadas en mm. Origen: centro de la placa (KiCad x = 127, y = 133), cara superior en y = 0.
+   x = x_KiCad − 127 · z = y_KiCad − 133 · y hacia arriba. */
+
+const stage = document.getElementById('stage');
+const fallback = document.getElementById('stage-fallback');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+} catch (err) {
+  fallback.hidden = false;
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 50;
+controls.maxDistance = 800;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5d5650, 2.3));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.7);
+keyLight.position.set(90, 170, 120);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xffffff, 1.0);
+fillLight.position.set(-140, 60, -90);
+scene.add(fillLight);
+
+const C = {
+  pcb: 0x1f4f30, devkit: 0x141417, socket: 0x1b1b1f, chip: 0x151518, metal: 0xb7bcc4, gold: 0xc9a24a,
+  jst: 0xeae3d2, sand: 0xdec1af, wine: 0x852a3b, plum: 0x6c4b68, charcoal: 0x373946, battery: 0x9fb2c1,
+  skin: 0xcf9f86, strap: 0x2f3039, sensorCap: 0xd8b04a, oledPcb: 0x24518c, mlxPcb: 0x24518c, cable: 0x2a2a30
+};
+
+function M(color, o = {}) {
+  return new THREE.MeshStandardMaterial({
+    color, roughness: o.r ?? 0.6, metalness: o.m ?? 0,
+    transparent: o.op !== undefined, opacity: o.op ?? 1, depthWrite: o.op === undefined,
+    side: o.ds ? THREE.DoubleSide : THREE.FrontSide, map: o.map ?? null,
+    emissive: o.em ?? 0x000000, emissiveIntensity: o.ei ?? 1
+  });
+}
+function box(w, h, d, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  return m;
+}
+function cyl(r, h, mat, x = 0, y = 0, z = 0, axis = 'y', seg = 32) {
+  const g = new THREE.CylinderGeometry(r, r, h, seg);
+  if (axis === 'x') g.rotateZ(Math.PI / 2);
+  if (axis === 'z') g.rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x, y, z);
+  return m;
+}
+const K = (x, y) => [x - 127, y - 133];   // KiCad → maqueta (x, z)
+
+await document.fonts.ready.catch(() => {});
+
+function oledTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#04060a'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#d6eaff';
+  g.font = '600 19px "IBM Plex Mono", monospace';
+  g.fillText('MINING SYSTEM', 12, 24);
+  g.fillRect(12, 32, 232, 2);
+  g.font = '17px "IBM Plex Mono", monospace';
+  ['Estado', 'Gases', 'Temperatura', 'Mensajes'].forEach((s, i) => {
+    const y = 56 + i * 20;
+    if (i === 3) { g.fillRect(10, y - 15, 236, 19); g.fillStyle = '#04060a'; g.fillText('> ' + s, 14, y); g.fillStyle = '#d6eaff'; }
+    else g.fillText('  ' + s, 14, y);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function silkTexture() {
+  const c = document.createElement('canvas');
+  c.width = 540; c.height = 660;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1f4f30'; g.fillRect(0, 0, 540, 660);
+  g.fillStyle = 'rgba(255,255,255,0.86)';
+  g.font = '600 22px "IBM Plex Mono", monospace';
+  g.fillText('MANILLA MINERA v1', 135, 40);
+  g.font = '17px "IBM Plex Mono", monospace';
+  [['MIC', 452, 110], ['OLED', 445, 296], ['MLX', 452, 455], ['CO', 458, 560], ['SUBIR', 265, 95], ['BAJAR', 265, 180], ['ENTER', 265, 265]].forEach(([s, x, y]) => g.fillText(s, x, y));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const OLED = oledTexture();
+const SILK = silkTexture();
+const gold = M(C.gold, { m: 0.7, r: 0.3 });
+const metal = M(C.metal, { m: 0.65, r: 0.3 });
+
+/* ---------- Placa portadora v1 (posiciones de KiCad) ---------- */
+function jstXH(pins, rotated) {
+  const len = pins * 2.5 + 2.45;
+  const g = new THREE.Group();
+  const body = rotated ? box(5.75, 7, len, M(C.jst, { r: 0.7 })) : box(len, 7, 5.75, M(C.jst, { r: 0.7 }));
+  g.add(body);
+  const plug = rotated ? box(4.6, 3.2, len - 1.2, M(0xf3efe6, { r: 0.6 }), 0, 4.8, 0) : box(len - 1.2, 3.2, 4.6, M(0xf3efe6, { r: 0.6 }), 0, 4.8, 0);
+  g.add(plug);
+  return g;
+}
+function carrier() {
+  const g = new THREE.Group();
+  { const side = M(C.pcb, { r: 0.55 }), topM = M(0xffffff, { map: SILK, r: 0.55 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(54, 1.6, 66), [side, side, topM, side, side, side]);
+    b.position.set(0, -0.8, 0); g.add(b); }
+  // Zócalos J1 y J3 de 1×22 (8,5 mm), filas a 22,86 mm.
+  [101.8, 124.66].forEach(xk => g.add(box(2.6, 8.5, 55.9, M(C.socket, { r: 0.6 }), xk - 127, 4.25, 128.24 - 133)));
+  // Pulsadores SW2–SW4 (cuerpo 6×6, vástago de 13 mm de alto total).
+  [111, 119.5, 128].forEach(yk => {
+    const [x, z] = K(128.5 + 3.25, yk + 2.25);
+    g.add(box(6, 3.5, 6, M(0x2a2b30, { r: 0.6 }), x, 1.75, z));
+    g.add(box(6.2, 0.3, 6.2, metal, x, 3.6, z));
+    g.add(cyl(1.75, 9.5, M(0x1b1b1f, { r: 0.6 }), x, 8.25, z));
+  });
+  // LED RGB D6 de 5 mm.
+  { const [x, z] = K(137.4, 105.76);
+    const lens = M(0xf2e6e8, { op: 0.92, r: 0.2, em: 0x852a3b, ei: 0.35 });
+    g.add(cyl(2.5, 6.2, lens, x, 4.1, z));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lens);
+    dome.position.set(x, 7.2, z); g.add(dome);
+    g.add(cyl(2.9, 0.9, lens, x, 1.4, z)); }
+  // Buzzer activo BZ1 de 12 mm.
+  { const [x, z] = K(133.8, 142);
+    g.add(cyl(6, 9.5, M(0x17171b, { r: 0.5 }), x, 4.75, z));
+    g.add(cyl(1, 0.3, M(0x050505), x, 9.6, z)); }
+  // Electrolíticos C7 y C8 (220 µF, Ø 6,3 mm).
+  [[130.75, 154.5], [138.75, 154.5]].forEach(([xk, yk]) => { const [x, z] = K(xk, yk);
+    g.add(cyl(3.15, 11, M(0x2c3e8f, { r: 0.4, m: 0.2 }), x, 5.5, z));
+    g.add(cyl(3.0, 0.3, metal, x, 11.1, z)); });
+  // USB-C de carga J2.
+  { const [x, z] = K(113.2, 164.6); g.add(box(8.9, 3.2, 7.3, metal, x, 1.6, z)); }
+  // Conectores JST XH de los módulos (cara superior, borde derecho).
+  [[150, 110.35, 6], [150, 129.25, 4], [150, 145.65, 4], [150, 160.5, 3]].forEach(([xk, yk, n]) => {
+    const [x, z] = K(xk, yk); const c = jstXH(n, true); c.position.set(x, 3.5, z); g.add(c); });
+  // Cara inferior: batería J4, motor J9, interruptor J10.
+  [[108.75, 111.98], [108.75, 119.98], [117.75, 111.98]].forEach(([xk, yk]) => {
+    const [x, z] = K(xk, yk); const c = jstXH(2, false); c.rotation.x = Math.PI; c.position.set(x, -5.1, z); g.add(c); });
+  // Integrados y pasivos principales.
+  const chipM = M(C.chip, { r: 0.4 });
+  [[115.5, 150, 4.9, 1.6, 3.9], [108, 130, 2.9, 1.2, 1.6], [108, 135.5, 4, 1.8, 4], [115.5, 117, 4.3, 2.2, 2.6],
+   [112.5, 137, 2.6, 2.2, 4.3], [106, 149, 2.6, 2.2, 4.3], [143.5, 138, 2.6, 2.2, 4.3], [116, 137, 1.6, 1.6, 3.2],
+   [119.5, 137, 1.6, 1.6, 3.2], [105, 125.8, 1.6, 1.6, 3.2], [141.5, 112.5, 2.9, 1.1, 1.3], [141.5, 126.5, 2.9, 1.1, 1.3],
+   [119.8, 121, 2.9, 1.1, 1.3]].forEach(([xk, yk, w, h, d]) => { const [x, z] = K(xk, yk); g.add(box(w, h, d, chipM, x, h / 2, z)); });
+  [[108, 140], [114, 143], [114, 137.5]].forEach(([xk, yk]) => { const [x, z] = K(xk, yk); g.add(box(2.9, 1.1, 1.6, chipM, x, -2.15, z)); });
+  // Agujeros M2.
+  [[103, 163.5], [130, 103]].forEach(([xk, yk]) => { const [x, z] = K(xk, yk); g.add(cyl(1.25, 1.7, M(0x0a0a0a), x, -0.8, z)); });
+  return g;
+}
+
+/* ---------- ESP32-S3-DevKitC-1 sobre los zócalos ---------- */
+const DK = { x: 113.23 - 127, z: 128.24 - 133, len: 63, w: 25.4, y0: 11.0 };
+function devkit() {
+  const g = new THREE.Group();
+  g.add(box(DK.w, 1.6, DK.len, M(C.devkit, { r: 0.5 }), 0, 0.8, 0));
+  [-11.43, 11.43].forEach(dx => {
+    g.add(box(2.5, 2.5, 55.9, M(C.socket, { r: 0.6 }), dx, -1.25, 0));
+    for (let i = 0; i < 22; i++) g.add(box(0.64, 2.6, 0.64, gold, dx, -2.3, -26.67 + i * 2.54));
+  });
+  // Módulo ESP32-S3-WROOM-1 (extremo de la antena hacia el borde superior).
+  const zTop = -DK.len / 2;
+  g.add(box(18, 0.8, 25.5, M(0x0f1c33, { r: 0.5 }), 0, 2.0, zTop + 12.75));
+  g.add(box(15.8, 2.4, 17.6, metal, 0, 3.6, zTop + 6.4 + 8.8));
+  g.add(box(16, 0.35, 5.6, M(0xc9a24a, { m: 0.4, r: 0.4 }), 0, 2.6, zTop + 3.2));
+  // Dos USB-C (USB nativo y UART) en el extremo inferior.
+  [-6.4, 6.4].forEach(dx => g.add(box(8.9, 3.2, 7.4, metal, dx, 3.2, DK.len / 2 - 3.0)));
+  [[-9, 22], [9, 22]].forEach(([dx, dz]) => g.add(box(3.5, 1.4, 3, M(0x2a2b30), dx, 2.3, dz)));
+  return g;
+}
+
+/* ---------- Módulos conectados por JST ---------- */
+function oled() {
+  const g = new THREE.Group();
+  g.add(box(27, 1.6, 27.3, M(C.oledPcb, { r: 0.5 })));
+  g.add(box(26, 1.4, 19, M(0x0b0d12, { r: 0.25 }), 0, 1.5, 1));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(22, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: OLED }));
+  screen.position.set(0, 2.25, 1);
+  g.add(screen);
+  for (let i = 0; i < 4; i++) g.add(box(1.4, 0.3, 1.4, gold, -3.8 + i * 2.54, 0.95, -12.3));
+  return g;
+}
+function mlx90614() {      // De pie: la lente apunta a +x (hacia afuera de la caja).
+  const g = new THREE.Group();
+  g.add(box(1.6, 17, 11.5, M(C.mlxPcb, { r: 0.5 })));
+  g.add(cyl(4.6, 4.2, metal, 2.9, 1.5, 0, 'x'));
+  g.add(cyl(2.4, 0.3, M(0x101418, { r: 0.2 }), 5.05, 1.5, 0, 'x'));
+  for (let i = 0; i < 4; i++) g.add(box(0.3, 1.4, 1.4, gold, -0.95, 7, -3.8 + i * 2.54));
+  return g;
+}
+function sen0564() {       // De pie contra la rejilla de la pared derecha.
+  const g = new THREE.Group();
+  g.add(box(1.6, 13, 13, M(0x1d1e23, { r: 0.5 })));
+  g.add(box(2.4, 7, 7, M(C.sensorCap, { r: 0.45, m: 0.2 }), 1.9, 0.6, 0));
+  [-3.5, 0, 3.5].forEach(z => g.add(box(0.3, 1.6, 1.6, gold, -0.95, 5.2, z)));
+  return g;
+}
+function inmp441() {
+  const g = new THREE.Group();
+  g.add(cyl(7, 1.2, M(0x1f2433, { r: 0.5 })));
+  g.add(box(4, 1, 3, metal, 0, -1.1, 0));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(cyl(0.8, 0.3, gold, Math.cos(a) * 5.4, 0.7, Math.sin(a) * 5.4, 'y', 12)); }
+  g.add(cyl(7.6, 1.6, M(0x4b4f5a, { r: 0.95 }), 0, 1.4, 0));   // anillo de espuma
+  return g;
+}
+function motor() {
+  const g = new THREE.Group();
+  g.add(cyl(5, 2.7, M(C.metal, { m: 0.75, r: 0.35 })));
+  return g;
+}
+function lipo() {
+  const g = new THREE.Group();
+  g.add(box(30, 6, 50, M(C.battery, { m: 0.35, r: 0.45 })));
+  g.add(box(24, 6.1, 17, M(0x2c3e57, { r: 0.6 })));
+  return g;
+}
+function slideSwitch() {
+  const g = new THREE.Group();
+  g.add(box(4, 3.6, 8.6, M(0x30323a, { r: 0.5 })));
+  g.add(box(3.2, 1.6, 2.2, M(C.sand), -2.6, 0, 1.2));
+  return g;
+}
+function buttonCaps() {
+  const g = new THREE.Group();
+  [111, 119.5, 128].forEach(yk => { const [x, z] = K(131.75, yk + 2.25);
+    g.add(cyl(1.9, 7.2, M(C.sand, { r: 0.7 }), x, 16.6, z));
+    g.add(cyl(3.2, 3.0, M(C.sand, { r: 0.7 }), x, 21.6, z)); });
+  return g;
+}
+function lightPipe() {
+  const [x, z] = K(137.4, 105.76);
+  const g = new THREE.Group();
+  g.add(cyl(1.5, 13.6, M(0xffffff, { op: 0.55, r: 0.1, em: 0x852a3b, ei: 0.25 }), x, 15.9, z));
+  return g;
+}
+
+/* ---------- Caja: base, paredes y tapa (PETG) ---------- */
+const BOX = { x0: -30.5, x1: 33.5, z0: -39.5, z1: 36.5, y0: -13.6, y1: 22, t: 2 };
+const lineMat = new THREE.LineBasicMaterial({ color: C.charcoal, transparent: true, opacity: 0.6 });
+function caseMaterial() { return M(0xcfd6dd, { op: 0.16, r: 0.2, ds: true }); }
+function edgeLines(mesh) { mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), lineMat)); }
+function loop(pts) { return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))), lineMat); }
+function ring(axis, c, r, n = 36) {
+  const pts = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, u = Math.cos(a) * r, v = Math.sin(a) * r;
+    pts.push(axis === 'y' ? [c[0] + u, c[1], c[2] + v] : axis === 'x' ? [c[0], c[1] + u, c[2] + v] : [c[0] + u, c[1] + v, c[2]]); }
+  return loop(pts);
+}
+function caseBase() {
+  const g = new THREE.Group();
+  const { x0, x1, z0, z1, y0, y1, t } = BOX;
+  const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wallH = (y1 - t) - y0;
+  const mat = caseMaterial();
+  [box(W, t, D, mat, cx, y0 + t / 2, cz),
+   box(t, wallH, D, mat, x1 - t / 2, y0 + wallH / 2, cz), box(t, wallH, D, mat, x0 + t / 2, y0 + wallH / 2, cz),
+   box(W - 2 * t, wallH, t, mat, cx, y0 + wallH / 2, z1 - t / 2), box(W - 2 * t, wallH, t, mat, cx, y0 + wallH / 2, z0 + t / 2)
+  ].forEach(m => { edgeLines(m); g.add(m); });
+  // Columnas para la placa (H1, H2) y orejetas de los tornillos de la tapa.
+  [[103, 163.5], [130, 103]].forEach(([xk, yk]) => { const [x, z] = K(xk, yk);
+    const c = cyl(2.4, 10, M(0xb9c2cb, { r: 0.5 }), x, -6.6, z); g.add(c); });
+  [[30.5, -33], [30.5, 30]].forEach(([x, z]) => g.add(cyl(2.2, wallH - 3, M(0xb9c2cb, { r: 0.5 }), x, y0 + t + (wallH - 3) / 2, z)));
+  const e = 0.08;
+  // Pared derecha: lente del MLX90614 y rejilla del SEN0564.
+  g.add(ring('x', [x1 + e, 0.5, -2], 5));
+  for (let i = 0; i < 4; i++) { const z = 9.5 + i * 3; g.add(loop([[x1 + e, -9, z], [x1 + e, 3, z], [x1 + e, 3, z + 1.4], [x1 + e, -9, z + 1.4]])); }
+  // Pared inferior: USB-C de carga (J2) y USB de la DevKitC.
+  g.add(loop([[-19, -1.2, z1 + e], [-8.6, -1.2, z1 + e], [-8.6, 4.4, z1 + e], [-19, 4.4, z1 + e]]));
+  g.add(loop([[-25, 12.4, z1 + e], [-2.5, 12.4, z1 + e], [-2.5, 17.2, z1 + e], [-25, 17.2, z1 + e]]));
+  // Pared izquierda: interruptor deslizante.
+  g.add(loop([[x0 - e, -9, -26], [x0 - e, -5, -26], [x0 - e, -5, -18], [x0 - e, -9, -18]]));
+  // Pasos de la correa bajo la base.
+  [-24, 21].forEach(z => g.add(loop([[x0 + 4, y0 - e, z], [x1 - 4, y0 - e, z], [x1 - 4, y0 - e, z + 3], [x0 + 4, y0 - e, z + 3]])));
+  return g;
+}
+function caseLid() {
+  const g = new THREE.Group();
+  const { x0, x1, z0, z1, y1, t } = BOX;
+  const m = box(x1 - x0, t, z1 - z0, caseMaterial(), (x0 + x1) / 2, y1 - t / 2, (z0 + z1) / 2);
+  edgeLines(m); g.add(m);
+  const e = 0.08, top = y1 + e;
+  const oz = DK.z + 10.4;
+  g.add(loop([[DK.x - 12, top, oz - 6.5], [DK.x + 12, top, oz - 6.5], [DK.x + 12, top, oz + 6.5], [DK.x - 12, top, oz + 6.5]]));
+  [111, 119.5, 128].forEach(yk => { const [x, z] = K(131.75, yk + 2.25); g.add(ring('y', [x, top, z], 3.6)); });
+  { const [x, z] = K(137.4, 105.76); g.add(ring('y', [x, top, z], 1.7)); }
+  { const [x, z] = K(133.8, 142); [[-2, 0], [2, 0], [0, 2], [0, -2]].forEach(([dx, dz]) => g.add(ring('y', [x + dx, top, z + dz], 0.8, 16))); }
+  g.add(ring('y', [17, top, -10], 1.1, 16));
+  [[30.5, -33], [30.5, 30]].forEach(([x, z]) => g.add(ring('y', [x, top, z], 1.1, 16)));
+  return g;
+}
+
+/* ---------- Muñeca y correa ---------- */
+const wristGroup = new THREE.Group();
+scene.add(wristGroup);
+const cxBox = (BOX.x0 + BOX.x1) / 2, czBox = (BOX.z0 + BOX.z1) / 2;
+const wrist = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 130, 64, 1, false).rotateX(Math.PI / 2), M(C.skin, { op: 0.22, r: 0.8 }));
+wrist.scale.set(33, 22, 1);
+wrist.position.set(cxBox, BOX.y0 - 22.6, czBox);
+wristGroup.add(wrist);
+const strap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 22, 96, 1, true).rotateX(Math.PI / 2), M(C.strap, { r: 0.85, ds: true }));
+strap.scale.set(34.6, 23.4, 1);
+strap.position.set(cxBox, BOX.y0 - 23.5, czBox - 1.5);
+wristGroup.add(strap);
+
+/* ---------- Piezas ---------- */
+const parts = [
+  { id: 'pcb', build: carrier, home: [0, 0, 0], off: [0, 0, 0], color: C.pcb },
+  { id: 'devkit', build: devkit, home: [DK.x, DK.y0, DK.z], off: [0, 22, 0], color: C.devkit },
+  { id: 'oled', build: oled, home: [DK.x, 16.4, DK.z + 10.4], off: [0, 44, 0], color: C.oledPcb },
+  { id: 'caps', build: buttonCaps, home: [0, 0, 0], off: [0, 58, 0], color: C.sand },
+  { id: 'pipe', build: lightPipe, home: [0, 0, 0], off: [0, 58, 0], color: 0xe9d9dc },
+  { id: 'inmp', build: inmp441, home: [17, 17.6, -10], off: [0, 52, 0], color: 0x1f2433 },
+  { id: 'mlx', build: mlx90614, home: [29.3, -1, -2], off: [28, 0, 0], color: C.metal },
+  { id: 'sen', build: sen0564, home: [28.4, -3, 14], off: [28, 0, 0], color: C.sensorCap },
+  { id: 'battery', build: lipo, home: [10.5, -8.6, 8], off: [0, -26, 0], color: C.battery },
+  { id: 'motor', build: motor, home: [-16, -10.25, 12], off: [0, -30, 0], color: 0x8f949c },
+  { id: 'switch', build: slideSwitch, home: [-26.4, -7, -22], off: [-22, 0, 0], color: 0x30323a },
+  { id: 'lid', build: caseLid, home: [0, 0, 0], off: [0, 72, 0], color: 0xcfd6dd, isCase: true },
+  { id: 'base', build: caseBase, home: [0, 0, 0], off: [0, -44, 0], color: 0xcfd6dd, isCase: true }
+];
+const root = new THREE.Group();
+scene.add(root);
+parts.forEach(p => {
+  const g = p.build();
+  g.position.set(...p.home);
+  root.add(g);
+  g.traverse(o => { if (o.isMesh) { o.userData.partId = p.id; if (o.material.emissive) o.userData.baseEmissive = { c: o.material.emissive.getHex(), i: o.material.emissiveIntensity }; } });
+  p.group = g; p.homeV = new THREE.Vector3(...p.home); p.offV = new THREE.Vector3(...p.off);
+});
+
+/* Cables JST (visibles solo con la maqueta armada). */
+const cables = new THREE.Group();
+root.add(cables);
+const cableMat = M(C.cable, { r: 0.75 });
+[
+  [[23, 8.5, -3.75], [23, 12.5, -4], [12, 15.6, -6], [-2, 15.9, -7], [-9.5, 16.2, -7.2]],
+  [[23, 8.5, 12.65], [25.5, 10, 10], [28, 7.6, 3], [28.4, 6.8, -2]],
+  [[23, 8.5, 27.5], [26, 9, 24], [28.4, 4.6, 18], [28.6, 3.4, 14]],
+  [[23, 8.5, -22.65], [23, 13, -20], [20, 16.4, -14], [17, 16.8, -10.5]],
+  [[-18.25, -9.6, -21], [-12, -10.2, -22], [0, -9.8, -20], [6, -9, -17.5]],
+  [[-18.25, -9.6, -13], [-20, -10.4, -4], [-18, -10.6, 6], [-16, -10.4, 9]],
+  [[-9.25, -9.6, -21], [-15, -7.4, -27], [-24, -7, -25], [-26.5, -7, -22]]
+].forEach(pts => cables.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, 0.9, 8, false), cableMat)));
+
+/* ---------- Fichas ---------- */
+const INFO = {
+  pcb: { name: 'Placa portadora v1', tags: ['KiCad 10', '54 × 66 mm'], role: 'Carga y protección de la LiPo, elevador a 5 V, LED RGB, pulsadores, buzzer, etapa del motor y conectores JST XH para los módulos.', wires: ['DevKitC en los zócalos J1 y J3 (1 × 22, filas a 22,86 mm)', 'Módulos en J5 (OLED), J6 (MLX90614), J7 (SEN0564) y J8 (INMP441), cara superior', 'Batería J4, motor J9 e interruptor J10 en la cara inferior', 'USB-C J2: solo carga'], size: '54 × 66 × 1,6 mm · 2 capas · FR-4', place: 'Atornillada con M2 a dos columnas de la base (H1 y H2), 10 mm sobre el piso: abajo quedan los conectores inferiores, la batería y el motor.' },
+  devkit: { name: 'ESP32-S3-DevKitC-1 N16R8', tags: ['Controlador', 'C++17 · FreeRTOS'], role: 'Ejecuta el firmware de esp32-device: menú OLED, sensores, umbrales, alertas, colas durables y enlace WebSocket con la central.', wires: ['5 V por J1-21 desde el elevador (D5); su regulador da los 3,3 V de todo', 'Pines usados: 4, 5–10, 15–18, 40–42 (1 y 2 reservados para batería y USB)', 'USB nativo o UART para grabar y para la consola (115 200 baudios)'], size: '≈ 63 × 25,4 mm · 11 mm sobre la placa', place: 'Enchufada en los zócalos de 8,5 mm, con la antena hacia la pared superior (sin metal ni batería delante) y los dos USB hacia la pared inferior.' },
+  oled: { name: 'OLED SSD1306 0,96"', tags: ['I²C 0x3C', 'J5'], role: 'Menú de seis páginas, lecturas, alertas y avisos de la central.', wires: ['J5: 1 GND · 2 3V3 · 3 SCL · 4 SDA', 'SDA GPIO8 · SCL GPIO9 (pull-up de 4,7 kΩ en la placa)'], size: '27 × 27,3 × 4 mm', place: 'Sobre la DevKitC, fijada a la tapa con separadores, bajo una ventana de 24 × 13 mm.' },
+  caps: { name: 'Extensiones de los pulsadores', tags: ['Impresión 3D'], role: 'Llevan el vástago de SW2–SW4 hasta la tapa para manejar el menú con guantes.', wires: ['SUBIR GPIO5 · BAJAR GPIO6 · ENTER GPIO7, a GND con pull-up interno'], size: 'Ø 6,4 mm, sobresalen 1,5 mm', place: 'Encajadas en pulsadores de 6 × 6 × 13 mm; atraviesan la tapa por agujeros de 7,2 mm.' },
+  pipe: { name: 'Guía de luz del LED', tags: ['Acrílico Ø 3 mm'], role: 'Saca la luz del LED RGB D6 a la tapa: verde, amarillo, rojo o azul.', wires: ['R GPIO15 (120 Ω) · G GPIO16 (47 Ω) · B GPIO17 (47 Ω) · cátodo a GND'], size: 'Ø 3 × 13,6 mm', place: 'Sobre el LED D6, por un agujero de 3,4 mm en la tapa.' },
+  inmp: { name: 'Micrófono INMP441', tags: ['I²S', 'J8'], role: 'Graba mensajes de voz de hasta 30 s a 16 kHz.', wires: ['J8: 1 VDD · 2 GND · 3 SD (GPIO40) · 4 SCK (GPIO41) · 5 WS (GPIO42) · 6 L/R a GND'], size: 'Ø 14 mm', place: 'Bajo la tapa, con su orificio alineado a un agujero de 2,2 mm y un anillo de espuma que evita captar los golpes de la caja.' },
+  mlx: { name: 'MLX90614 (GY-906)', tags: ['I²C 0x5A', 'J6'], role: 'Temperatura de la superficie a la que apunta y del ambiente.', wires: ['J6: 1 3V3 · 2 GND · 3 SCL · 4 SDA', 'Bus I²C compartido con la OLED, a 100 kHz'], size: '11,5 × 17 mm · lente Ø 9 mm', place: 'De pie contra la pared derecha, con la lente asomando hacia afuera por un agujero de 10 mm. No mira a la piel: el sistema no informa temperatura corporal.' },
+  sen: { name: 'Fermion SEN0564', tags: ['ADC1', 'J7'], role: 'Monóxido de carbono; en ppm después de calibrarlo.', wires: ['J7: 1 3V3 · 2 GND · 3 salida → GPIO4 (C11 100 nF de filtro)'], size: '13 × 13 mm', place: 'De pie contra la pared derecha, detrás de una rejilla de cuatro ranuras; sin espuma delante para que el gas llegue al sensor.' },
+  battery: { name: 'LiPo 1S · 1000 mAh', tags: ['J4'], role: 'Energía de la manilla; la protección está en la placa (DW01A + Q1/Q2).', wires: ['J4: 1 BAT+ · 2 BAT− (adaptador JST-SYP → XH; respetar la polaridad)'], size: '≈ 50 × 30 × 6 mm (medir la batería real)', place: 'En el piso de la base, bajo la mitad derecha de la placa, lejos de la antena de la DevKitC.' },
+  motor: { name: 'Micromotor vibrador', tags: ['J9 · AO3400A'], role: 'Alarma háptica: 1,5 s cada 5 s en peligro, dos pulsos con un aviso, 60 ms al pulsar.', wires: ['J9: 1 + (3V3) · 2 − (drenador de Q5)', 'GPIO10 → R23 100 Ω → compuerta de Q5'], size: 'Ø 10 × 2,7 mm', place: 'Pegado al piso de la base, sobre la muñeca, para que la vibración se sienta.' },
+  switch: { name: 'Interruptor deslizante', tags: ['J10'], role: 'Enciende y apaga la manilla; apagada, la batería se sigue cargando.', wires: ['J10: 1 SYS · 2 SYS_ON (entrada del elevador MT3608)'], size: '≈ 8,6 × 4 × 3,6 mm', place: 'En la pared izquierda, al alcance del pulgar.' },
+  lid: { name: 'Tapa', tags: ['PETG'], role: 'Ventana de la OLED y agujeros de los pulsadores, la guía de luz, el buzzer y el micrófono.', wires: [], size: '64 × 76 × 2 mm', place: 'A presión sobre un labio perimetral y con dos tornillos M2 en las orejetas del lado derecho.' },
+  base: { name: 'Base y paredes', tags: ['PETG'], role: 'Columnas de la placa, agujero de la lente del MLX90614, rejilla del CO, ranuras de los USB y del interruptor, y pasos de la correa.', wires: [], size: 'Caja ≈ 76 × 64 × 36 mm', place: 'Impresa en PETG, que resiste mejor el calor y el sudor que el PLA; correa de velcro de 22 mm por debajo.' }
+};
+
+let selected = 'pcb';
+let explodeT = 0.55;
+const detailEl = document.getElementById('detail');
+const partsEl = document.getElementById('parts');
+const explodeEl = document.getElementById('explode');
+const showCaseEl = document.getElementById('show-case');
+const showWristEl = document.getElementById('show-wrist');
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function renderList() {
+  partsEl.innerHTML = '<div class="parts-title">Piezas · ' + parts.length + '</div>';
+  parts.forEach(p => {
+    const d = INFO[p.id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'part'; b.dataset.id = p.id;
+    b.setAttribute('aria-pressed', String(p.id === selected));
+    b.innerHTML = '<span class="swatch" style="background:' + hex(p.color) + '"></span><span>' + esc(d.name) + '</span><small>' + esc((d.tags || [])[0] || '') + '</small>';
+    b.addEventListener('click', () => select(p.id));
+    partsEl.appendChild(b);
+  });
+}
+function renderDetail() {
+  const d = INFO[selected];
+  const tags = (d.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+  const wires = (d.wires || []).length ? '<div><dt>Conexión</dt><dd><ul class="wires">' + d.wires.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></dd></div>' : '';
+  detailEl.innerHTML = '<h2>' + esc(d.name) + '</h2><div class="tagrow">' + tags + '</div><p class="role">' + esc(d.role || '') + '</p><dl>' + wires +
+    '<div><dt>Tamaño</dt><dd>' + esc(d.size || '—') + '</dd></div><div><dt>En la maqueta</dt><dd>' + esc(d.place || '') + '</dd></div></dl>';
+}
+function highlight() {
+  parts.forEach(p => p.group.traverse(o => {
+    if (!o.isMesh || !o.userData.baseEmissive || !o.material.emissive) return;
+    if (p.id === selected) { o.material.emissive.setHex(0x852a3b); o.material.emissiveIntensity = 0.5; }
+    else { o.material.emissive.setHex(o.userData.baseEmissive.c); o.material.emissiveIntensity = o.userData.baseEmissive.i; }
+  }));
+}
+function select(id) {
+  selected = id;
+  partsEl.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  renderDetail(); highlight();
+}
+function applyExplode() {
+  parts.forEach(p => p.group.position.copy(p.homeV).addScaledVector(p.offV, explodeT));
+  cables.visible = explodeT < 0.04;
+}
+function applyVisibility() {
+  parts.forEach(p => { if (p.isCase) p.group.visible = showCaseEl.checked; });
+  wristGroup.visible = showWristEl.checked;
+}
+
+/* Vistas */
+const TARGET = new THREE.Vector3(cxBox, 3, czBox);
+const VIEWS = { iso: [150, 112, 172], top: [0, 300, 0.6], front: [0, 30, 300], side: [300, 30, 0.01], below: [120, -150, 140] };
+let camAnim = null;
+function goView(name, instant, k = 1) {
+  const toPos = TARGET.clone().add(new THREE.Vector3(...VIEWS[name]).multiplyScalar(k));
+  if (instant || reduceMotion) { camera.position.copy(toPos); controls.target.copy(TARGET); controls.update(); return; }
+  camAnim = { fromPos: camera.position.clone(), toPos, fromT: controls.target.clone(), toT: TARGET.clone(), start: performance.now(), dur: 520 };
+}
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+  downAt = null;
+  if (moved > 5) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObject(root, true).filter(h => h.object.isMesh && h.object.userData.partId && h.object.visible);
+  if (!hits.length) return;
+  const inner = hits.find(h => !['lid', 'base'].includes(h.object.userData.partId));
+  select((inner || hits[0]).object.userData.partId);
+});
+explodeEl.addEventListener('input', () => { explodeT = explodeEl.value / 100; applyExplode(); });
+showCaseEl.addEventListener('change', applyVisibility);
+showWristEl.addEventListener('change', applyVisibility);
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
+
+function applyTheme() {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim() || '#f2e9e3';
+  scene.background = new THREE.Color(c);
+  const dark = new THREE.Color(c).getHSL({}).l < 0.4;
+  lineMat.color.setHex(dark ? 0xdec1af : C.charcoal);
+}
+applyTheme();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+renderList(); renderDetail(); applyExplode(); applyVisibility(); highlight();
+goView('iso', true);
+
+function ease(t) { return 1 - Math.pow(1 - t, 3); }
+function tick(now) {
+  if (camAnim) {
+    const t = Math.min(1, (now - camAnim.start) / camAnim.dur);
+    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease(t));
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, ease(t));
+    if (t >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* Para capturas reproducibles del informe. */
+window.maqueta = {
+  set({ explode, caseOn, wrist, view, k, part }) {
+    if (explode !== undefined) { explodeT = explode; explodeEl.value = Math.round(explode * 100); applyExplode(); }
+    if (caseOn !== undefined) { showCaseEl.checked = caseOn; applyVisibility(); }
+    if (wrist !== undefined) { showWristEl.checked = wrist; applyVisibility(); }
+    if (part === null) { selected = '__none'; highlight(); } else if (part !== undefined) select(part);
+    if (view) goView(view, true, k ?? 1);
+  }
+};
+window.maqueta.ready = true;
+
+</script>
+</body></html>

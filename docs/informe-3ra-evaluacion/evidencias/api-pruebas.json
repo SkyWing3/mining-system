@@ -1,0 +1,406 @@
+{
+  "http": [
+    {
+      "caso": "Salud del proceso",
+      "metodo": "GET",
+      "ruta": "/health",
+      "estado": 200,
+      "respuesta": {
+        "status": "ok",
+        "service": "Mining System"
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Estado público sin sesión",
+      "metodo": "GET",
+      "ruta": "/api/auth/status",
+      "estado": 200,
+      "respuesta": {
+        "setupRequired": false,
+        "user": null
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Consulta sin sesión",
+      "metodo": "GET",
+      "ruta": "/api/overview",
+      "estado": 401,
+      "respuesta": null,
+      "nota": ""
+    },
+    {
+      "caso": "Contraseña incorrecta",
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "estado": 401,
+      "respuesta": {
+        "message": "Correo o contraseña incorrectos."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Inicio de sesión del administrador",
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "estado": 200,
+      "respuesta": {
+        "id": "926d976429af4427bf980ccab7f9f352",
+        "name": "Franco Parra",
+        "email": "admin@central-demo.test",
+        "role": "Admin",
+        "active": true,
+        "createdAt": "2026-11-28T13:56:05.16219Z"
+      },
+      "nota": "La respuesta no incluye hashes; la sesión viaja en la cookie HttpOnly mining.session."
+    },
+    {
+      "caso": "Mutación sin X-Mining-Client (CSRF)",
+      "metodo": "POST",
+      "ruta": "/api/users",
+      "estado": 403,
+      "respuesta": {
+        "message": "Solicitud no autorizada."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Origen no autorizado",
+      "metodo": "GET",
+      "ruta": "/api/overview",
+      "estado": 403,
+      "respuesta": null,
+      "nota": "Origin: http://sitio-ajeno.example"
+    },
+    {
+      "caso": "Supervisor intenta crear usuarios",
+      "metodo": "POST",
+      "ruta": "/api/users",
+      "estado": 403,
+      "respuesta": null,
+      "nota": ""
+    },
+    {
+      "caso": "Datos inválidos",
+      "metodo": "POST",
+      "ruta": "/api/users",
+      "estado": 400,
+      "respuesta": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": {
+          "Name": [
+            "The field Name must be a string or array type with a minimum length of '2'."
+          ],
+          "Email": [
+            "The Email field is not a valid e-mail address."
+          ],
+          "Password": [
+            "The field Password must be a string or array type with a minimum length of '10'."
+          ]
+        },
+        "traceId": "00-6bb00513e5a117b54bf67e76a26dfa82-6e65baba16ae9179-00"
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Correo duplicado",
+      "metodo": "POST",
+      "ruta": "/api/users",
+      "estado": 409,
+      "respuesta": {
+        "message": "Este correo ya está registrado."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Alta de un minero",
+      "metodo": "POST",
+      "ruta": "/api/users",
+      "estado": 200,
+      "respuesta": {
+        "id": "881561aeff6141d3a64be0e19c132a74",
+        "name": "Minero de prueba",
+        "email": "minero.prueba@central-demo.test",
+        "role": "Miner",
+        "active": true,
+        "createdAt": "2026-11-28T14:08:38.75154Z"
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Un minero intenta entrar al panel",
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "estado": 403,
+      "respuesta": {
+        "message": "Las cuentas de mineros se utilizan en las manillas. El panel requiere un supervisor o administrador."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Alertas críticas pendientes",
+      "metodo": "GET",
+      "ruta": "/api/messages?severity=critical&pending=true",
+      "estado": 200,
+      "respuesta": {
+        "items": [
+          {
+            "id": 6,
+            "deviceId": "521b2687dfa449f9b99f64c125a89241",
+            "code": "HELP",
+            "text": "Ayuda",
+            "severity": "critical",
+            "detail": null,
+            "minerName": "Marco Choque",
+            "deviceName": "Manilla 04",
+            "zone": "Galería principal",
+            "sentAt": "2026-11-28T14:03:16.85Z",
+            "receivedAt": "2026-11-28T14:04:46.915682Z",
+            "reviewedAt": null,
+            "reviewedBy": null
+          },
+          {
+            "id": 4,
+            "deviceId": "668e0574ee3c4f71b174f06065e6d9bf",
+            "code": "CO_ALARM",
+            "text": "Alarma de CO",
+            "severity": "critical",
+            "detail": "CO 202 ppm",
+            "minerName": "Javier Mamani",
+            "deviceName": "Manilla 01",
+            "zone": "Veta Norte · nivel 0",
+            "sentAt": "2026-11-28T14:00:58.502Z",
+            "receivedAt": "2026-11-28T14:01:00.511578Z",
+            "reviewedAt": null,
+            "reviewedBy": null
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 5
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Historial de lecturas (2 últimas)",
+      "metodo": "GET",
+      "ruta": "/api/devices/{id}/telemetry?limit=2",
+      "estado": 200,
+      "respuesta": [
+        {
+          "id": 290,
+          "minerName": "Javier Mamani",
+          "deviceName": "Manilla 01",
+          "zone": "Veta Norte · nivel 0",
+          "temperatureC": 24.3,
+          "objectTemperatureC": 27.5,
+          "gasPpm": 238,
+          "gasVoltage": null,
+          "batteryPercent": null,
+          "level": "danger",
+          "simulated": true,
+          "receivedAt": "2026-11-28T14:08:29.785422Z"
+        },
+        {
+          "id": 286,
+          "minerName": "Javier Mamani",
+          "deviceName": "Manilla 01",
+          "zone": "Veta Norte · nivel 0",
+          "temperatureC": 24.4,
+          "objectTemperatureC": 27,
+          "gasPpm": 242,
+          "gasVoltage": null,
+          "batteryPercent": null,
+          "level": "danger",
+          "simulated": true,
+          "receivedAt": "2026-11-28T14:08:19.767704Z"
+        }
+      ],
+      "nota": ""
+    },
+    {
+      "caso": "Ruta inexistente",
+      "metodo": "GET",
+      "ruta": "/api/no-existe",
+      "estado": 404,
+      "respuesta": {
+        "message": "Ruta no encontrada."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Renovar credencial de manilla",
+      "metodo": "POST",
+      "ruta": "/api/devices/{id}/rotate-key",
+      "estado": 200,
+      "respuesta": {
+        "apiKey": "(64 caracteres hexadecimales, se muestra una sola vez)"
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Voz con credencial inválida",
+      "metodo": "POST",
+      "ruta": "/api/device/voice",
+      "estado": 401,
+      "respuesta": {
+        "message": "Credencial inválida o manilla desactivada."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Voz con tipo de contenido incorrecto",
+      "metodo": "POST",
+      "ruta": "/api/device/voice",
+      "estado": 415,
+      "respuesta": {
+        "message": "El audio debe enviarse como audio/wav."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Voz con WAV inválido",
+      "metodo": "POST",
+      "ruta": "/api/device/voice",
+      "estado": 400,
+      "respuesta": {
+        "message": "El audio debe ser un archivo WAV."
+      },
+      "nota": ""
+    },
+    {
+      "caso": "Intento de login n.º 9 en el mismo minuto",
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "estado": 429,
+      "respuesta": null,
+      "nota": "Límite: 12 intentos por IP y minuto."
+    }
+  ],
+  "websocket": [
+    {
+      "caso": "WebSocket con credencial inválida",
+      "resultado": "HTTP 401 (el socket no se abre)"
+    },
+    {
+      "caso": "Heartbeat",
+      "trama": {
+        "type": "heartbeat"
+      },
+      "respuesta": {
+        "duplicate": false,
+        "serverTime": "2026-11-28T14:08:38.835462Z",
+        "device": {
+          "name": "Manilla 05",
+          "minerName": "Ana Huanca",
+          "zone": "Rampa al nivel −1"
+        },
+        "type": "ack"
+      }
+    },
+    {
+      "caso": "Código fuera del catálogo",
+      "trama": {
+        "type": "message",
+        "clientMessageId": "p-1",
+        "code": "PARTY",
+        "sentAt": "2026-11-28T14:08:38.833986Z"
+      },
+      "respuesta": {
+        "code": "invalid",
+        "message": "Mensaje fuera del catálogo.",
+        "type": "error"
+      }
+    },
+    {
+      "caso": "Lectura fuera de rango",
+      "trama": {
+        "type": "telemetry",
+        "temperatureC": 999,
+        "level": "normal",
+        "simulated": true
+      },
+      "respuesta": {
+        "code": "invalid",
+        "message": "Valor de temperatura inválido.",
+        "type": "error"
+      }
+    },
+    {
+      "caso": "Lectura sin mediciones",
+      "trama": {
+        "type": "telemetry",
+        "level": "normal"
+      },
+      "respuesta": {
+        "code": "invalid",
+        "message": "La lectura no contiene mediciones.",
+        "type": "error"
+      }
+    },
+    {
+      "caso": "Detalle en un reporte manual",
+      "trama": {
+        "type": "message",
+        "clientMessageId": "p-2",
+        "code": "OK",
+        "detail": "texto libre",
+        "sentAt": "2026-11-28T14:08:38.833986Z"
+      },
+      "respuesta": {
+        "code": "invalid",
+        "message": "Solo las alarmas automáticas admiten detalle.",
+        "type": "error"
+      }
+    },
+    {
+      "caso": "Mensaje válido",
+      "trama": {
+        "type": "message",
+        "clientMessageId": "p-3",
+        "code": "OK",
+        "sentAt": "2026-11-28T14:08:38.833986Z"
+      },
+      "respuesta": {
+        "clientMessageId": "p-3",
+        "messageId": 7,
+        "duplicate": false,
+        "serverTime": "2026-11-28T14:08:38.838994Z",
+        "type": "ack"
+      }
+    },
+    {
+      "caso": "Reintento del mismo mensaje",
+      "trama": {
+        "type": "message",
+        "clientMessageId": "p-3",
+        "code": "OK",
+        "sentAt": "2026-11-28T14:08:38.833986Z"
+      },
+      "respuesta": {
+        "clientMessageId": "p-3",
+        "messageId": 7,
+        "duplicate": true,
+        "serverTime": "2026-11-28T14:08:38.840403Z",
+        "type": "ack"
+      }
+    },
+    {
+      "caso": "Mismo identificador, otro código",
+      "trama": {
+        "type": "message",
+        "clientMessageId": "p-3",
+        "code": "HELP",
+        "sentAt": "2026-11-28T14:08:38.833986Z"
+      },
+      "respuesta": {
+        "code": "invalid",
+        "message": "El identificador ya pertenece a otro mensaje.",
+        "type": "error"
+      }
+    }
+  ]
+}
