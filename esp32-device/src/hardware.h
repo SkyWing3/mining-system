@@ -50,8 +50,8 @@ private:
     int pin_;
 };
 
-// Tarea de 5 ms que escribe el LED RGB, el buzzer y el motor según los patrones
-// pedidos y lee los tres pulsadores con antirrebote.
+// Tarea de 5 ms que escribe el LED RGB de la placa y el buzzer según los
+// patrones pedidos y lee los tres pulsadores con antirrebote.
 class IoTask {
 public:
     IoTask(const mining::Settings& settings, mining::PatternOutputs& outputs, mining::EventQueue& events);

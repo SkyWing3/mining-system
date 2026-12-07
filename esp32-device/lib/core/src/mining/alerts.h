@@ -1,9 +1,8 @@
 // Reglas de aviso de la manilla (alerts/controller.py y alerts/outputs.py).
 //
-// LED: verde normal, amarillo precaución, rojo peligro, azul aviso de la central
-// o sin enlace. Motor: vibración larga en peligro, doble al recibir un aviso y
-// corta al pulsar un botón. Buzzer: intermitente en peligro; Enter lo silencia
-// durante `silence_seconds`.
+// LED RGB de la placa: verde normal, amarillo precaución, rojo peligro, azul
+// aviso de la central o sin enlace. Buzzer: intermitente en peligro; Enter lo
+// silencia durante `silence_seconds`.
 #pragma once
 
 #include <mutex>
@@ -39,18 +38,15 @@ public:
     virtual void setLed(LedColor color, bool blink) = 0;
     virtual void buzz(Millis onMs, Millis offMs, int count) = 0;
     virtual void stopBuzzer() = 0;
-    virtual void vibrate(Millis onMs, Millis offMs, int count) = 0;
-    virtual void stopMotor() = 0;
 };
 
 // Estado instantáneo de las salidas físicas.
 struct OutputLevels {
     bool red = false, green = false, blue = false;
     bool buzzer = false;
-    bool motor = false;
 
     bool operator==(const OutputLevels& other) const {
-        return red == other.red && green == other.green && blue == other.blue && buzzer == other.buzzer && motor == other.motor;
+        return red == other.red && green == other.green && blue == other.blue && buzzer == other.buzzer;
     }
     bool operator!=(const OutputLevels& other) const { return !(*this == other); }
 };
@@ -64,8 +60,6 @@ public:
     void setLed(LedColor color, bool blink) override;
     void buzz(Millis onMs, Millis offMs, int count) override;
     void stopBuzzer() override;
-    void vibrate(Millis onMs, Millis offMs, int count) override;
-    void stopMotor() override;
 
     OutputLevels levels(Millis now) const;
     LedColor ledColor() const;
@@ -78,12 +72,11 @@ private:
     bool blink_ = false;
     Millis blinkStarted_ = 0;
     std::optional<Pattern> buzzer_;
-    std::optional<Pattern> motor_;
 };
 
 class AlertController {
 public:
-    AlertController(AlertOutputs& outputs, int silenceSeconds, bool buttonFeedback, bool monitorLink, MonotonicClock clock);
+    AlertController(AlertOutputs& outputs, int silenceSeconds, bool monitorLink, MonotonicClock clock);
 
     bool silenced() const;
     Level level() const { return level_; }
@@ -93,7 +86,6 @@ public:
     void onNotice(const std::string& severity);
     void onNoticeCleared();
     void silence();
-    void onButton();
     // Resume the alarm when the silence period ends and the danger persists.
     void tick();
     void close();
@@ -105,7 +97,6 @@ private:
 
     AlertOutputs& outputs_;
     Millis silenceMs_;
-    bool buttonFeedback_;
     // Without a configured central there is no link to report as lost.
     bool monitorLink_;
     MonotonicClock clock_;

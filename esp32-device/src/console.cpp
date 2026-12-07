@@ -122,7 +122,7 @@ void Console::help() {
     print("  status                              Wi-Fi, central, colas, sensores y memoria");
     print("  config                              configuración actual (credenciales ocultas)");
     print("  config set {json}                   combina el JSON, lo valida, lo guarda y reinicia");
-    print("                                      p. ej. config set {\"wifi\":{\"ssid\":\"Mina\",\"password\":\"...\"}}");
+    print("                                      p. ej. config set {\"wifi\":{\"networks\":[{\"ssid\":\"Mina\",\"password\":\"...\"}]}}");
     print("  config reset                        vuelve a la configuración de fábrica");
     print("  calibrate co baseline [segundos]    línea base en aire limpio (60 s por defecto)");
     print("  calibrate co reference <ppm> [s]    con gas de referencia; guarda la calibración");
@@ -130,7 +130,7 @@ void Console::help() {
     print("  calibrate co clear                  borra la calibración (vuelve a informar voltios)");
     print("  simulate gas | simulate heat        picos de prueba con sensores simulados");
     print("  i2c scan                            dispositivos del bus I2C (OLED 0x3C, MLX90614 0x5A)");
-    print("  test outputs                        LED rojo/verde/azul, buzzer y motor, uno por uno");
+    print("  test outputs                        LED rojo/verde/azul y buzzer, uno por uno");
     print("  test buttons [segundos]             muestra cada pulsación (30 s por defecto)");
     print("  restart                             reinicia la manilla");
 }
@@ -140,10 +140,16 @@ void Console::status() {
     if (!ctx_.configError.empty()) print("MODO SEGURO, configuración inválida: " + ctx_.configError);
     if (WiFi.status() == WL_CONNECTED) {
         snprintf(buffer, sizeof buffer, "Wi-Fi: %s, IP %s, %d dBm", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), WiFi.RSSI());
+        print(buffer);
+    } else if (ctx_.settings == nullptr || ctx_.settings->wifi.networks.empty()) {
+        print("Wi-Fi: sin redes configuradas");
     } else {
-        snprintf(buffer, sizeof buffer, "Wi-Fi: sin conexión");
+        std::string names;
+        for (const mining::WifiNetwork& network : ctx_.settings->wifi.networks) names += (names.empty() ? "" : ", ") + network.ssid;
+        // Without a credential for the central the radio stays off.
+        print(std::string("Wi-Fi: ") + (ctx_.link == nullptr ? "apagado hasta configurar connection.api_key" : "sin conexión") +
+              " (redes: " + names + ")");
     }
-    print(buffer);
     if (ctx_.link == nullptr) {
         print("Central: sin configurar (falta connection.api_key)");
     } else {
@@ -217,9 +223,6 @@ void Console::testOutputs() {
     ctx_.outputs->setLed(mining::LedColor::Off, false);
     print("Buzzer: dos pitidos");
     ctx_.outputs->buzz(300, 300, 2);
-    delay(1500);
-    print("Motor: una vibración");
-    ctx_.outputs->vibrate(800, 0, 1);
     delay(1500);
     ctx_.outputs->setLed(previousColor, previousBlink);
     print("Prueba de salidas terminada.");

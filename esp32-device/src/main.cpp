@@ -2,9 +2,10 @@
 //
 // Tareas de FreeRTOS:
 //   loop()               tarea principal: eventos, menú, alertas y OLED (núcleo 1)
-//   mining-io            LED RGB, buzzer, motor y pulsadores cada 5 ms (núcleo 1)
+//   mining-io            LED RGB de la placa, buzzer y pulsadores cada 5 ms (núcleo 1)
 //   mining-sensors       SEN0564 y MLX90614 cada sample_seconds (núcleo 1)
 //   mining-recorder      INMP441 por I2S mientras se graba (núcleo 1)
+//   mining-wifi          conexión a la red Wi-Fi de mejor señal y reconexión (núcleo 0)
 //   mining-link          WebSocket con la central (núcleo 0, junto al Wi-Fi)
 //   mining-voice-upload  subida HTTP de las grabaciones (núcleo 0)
 //   mining-console       consola serie (núcleo 1)
@@ -89,7 +90,7 @@ void setup() {
     }
     console.settings = &settings;
 
-    // Outputs first: the buzzer and the motor must be off as soon as possible.
+    // Outputs first: the buzzer must be off as soon as possible.
     outputs = new mining::PatternOutputs(device::uptimeMs);
     (new device::IoTask(settings, *outputs, *events))->begin();
 

@@ -6,6 +6,7 @@
 #include <WiFi.h>
 
 #include <algorithm>
+#include <climits>
 #include <cstdio>
 #include <mutex>
 
@@ -19,6 +20,9 @@ namespace device {
 namespace {
 
 constexpr mining::Millis kMaxRetryMs = 20000;
+constexpr mining::Millis kWifiJoinTimeoutMs = 15000;
+// Wait before scanning again when no known network is in range or joining failed.
+constexpr mining::Millis kWifiRetryMs = 10000;
 constexpr mining::Millis kConnectTimeoutMs = 12000;
 constexpr mining::Millis kUploadMaxBackoffMs = 60000;
 constexpr mining::Millis kUploadIdleMs = 30000;
@@ -27,6 +31,7 @@ constexpr int kPermanentFailures[] = {400, 413, 415};
 
 std::mutex mdnsMutex;
 bool mdnsStarted = false;
+std::vector<mining::WifiNetwork> wifiNetworks;
 
 std::string hostname() {
     uint8_t mac[6];
@@ -101,16 +106,67 @@ private:
     size_t consumed_ = 0;
 };
 
+// Scans and joins the known network with the strongest signal. Returns false if
+// none is in range or the connection did not complete.
+bool joinBestNetwork(bool& reportedMissing) {
+    int found = WiFi.scanNetworks();
+    const mining::WifiNetwork* best = nullptr;
+    int32_t bestRssi = INT32_MIN, bestChannel = 0;
+    uint8_t bestBssid[6] = {};
+    for (int index = 0; index < found; ++index) {
+        for (const mining::WifiNetwork& network : wifiNetworks) {
+            if (WiFi.SSID(index) != network.ssid.c_str() || WiFi.RSSI(index) <= bestRssi) continue;
+            // A protected network cannot be joined without its password.
+            if (WiFi.encryptionType(index) != WIFI_AUTH_OPEN && network.password.empty()) continue;
+            best = &network;
+            bestRssi = WiFi.RSSI(index);
+            bestChannel = WiFi.channel(index);
+            memcpy(bestBssid, WiFi.BSSID(index), sizeof bestBssid);
+        }
+    }
+    WiFi.scanDelete();
+    if (best == nullptr) {
+        if (!reportedMissing) LOG_W("Wi-Fi: ninguna red configurada al alcance; se vuelve a buscar cada %d s", static_cast<int>(kWifiRetryMs / 1000));
+        reportedMissing = true;
+        return false;
+    }
+    reportedMissing = false;
+    LOG_I("Wi-Fi: conectando a %s (%d dBm)", best->ssid.c_str(), static_cast<int>(bestRssi));
+    WiFi.begin(best->ssid.c_str(), best->password.empty() ? nullptr : best->password.c_str(), bestChannel, bestBssid);
+    mining::Millis deadline = uptimeMs() + kWifiJoinTimeoutMs;
+    while (WiFi.status() != WL_CONNECTED && uptimeMs() < deadline) vTaskDelay(pdMS_TO_TICKS(100));
+    if (WiFi.status() == WL_CONNECTED) {
+        LOG_I("Wi-Fi: conectada a %s, IP %s", best->ssid.c_str(), WiFi.localIP().toString().c_str());
+        return true;
+    }
+    LOG_W("Wi-Fi: no se pudo conectar a %s (revisa la contraseña y la señal)", best->ssid.c_str());
+    // Abort the attempt so the next scan is not rejected.
+    WiFi.disconnect();
+    return false;
+}
+
+void wifiTask(void*) {
+    bool reportedMissing = false;
+    for (;;) {
+        bool connected = WiFi.status() == WL_CONNECTED || joinBestNetwork(reportedMissing);
+        vTaskDelay(pdMS_TO_TICKS(connected ? 1000 : kWifiRetryMs));
+    }
+}
+
 }  // namespace
 
 void beginWifi(const mining::WifiConfig& config) {
+    wifiNetworks = config.networks;
     WiFi.mode(WIFI_STA);
     WiFi.setHostname(hostname().c_str());
-    WiFi.setAutoReconnect(true);
+    // wifiTask reconnects itself, choosing again the best network in range.
+    WiFi.setAutoReconnect(false);
     // Modem sleep between DTIM beacons: lower consumption, a few ms more latency.
     WiFi.setSleep(true);
-    WiFi.begin(config.ssid.c_str(), config.password.empty() ? nullptr : config.password.c_str());
-    LOG_I("Conectando a la red Wi-Fi %s", config.ssid.c_str());
+    std::string names;
+    for (const mining::WifiNetwork& network : wifiNetworks) names += (names.empty() ? "" : ", ") + network.ssid;
+    LOG_I("Wi-Fi: redes configuradas %s", names.c_str());
+    xTaskCreatePinnedToCore(wifiTask, "mining-wifi", 4096, nullptr, 1, nullptr, 0);
 }
 
 bool wifiConnected() { return WiFi.status() == WL_CONNECTED; }

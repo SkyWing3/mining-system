@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace mining {
 
@@ -28,9 +29,15 @@ struct CoCalibration {
     }
 };
 
-struct WifiConfig {
+struct WifiNetwork {
     std::string ssid;
+    // Vacía en una red abierta.
     std::string password;
+};
+
+struct WifiConfig {
+    // Redes conocidas: la manilla entra a la de mejor señal entre las que están al alcance.
+    std::vector<WifiNetwork> networks;
 };
 
 struct I2cConfig {
@@ -84,14 +91,12 @@ struct SensorsConfig {
 
 struct AlertsConfig {
     bool enabled = true;
-    int ledRed = 15;
-    int ledGreen = 16;
-    int ledBlue = 17;
-    bool ledActiveHigh = true;
+    // LED RGB direccionable de la placa: GPIO 48 en la DevKitC-1 v1.0 y en la mayoría
+    // de los clones, GPIO 38 en la v1.1.
+    int ledPin = 48;
+    int ledBrightness = 64;
     int buzzerPin = 18;
     bool buzzerActiveHigh = false;
-    int motorPin = 10;
-    bool buttonFeedback = true;
     int silenceSeconds = 60;
     int confirmSamples = 3;
     Threshold coPpm{35, 200};
@@ -126,6 +131,7 @@ struct Settings {
     bool linkConfigured() const { return connection && connection->configured(); }
 };
 
+constexpr size_t kMaxWifiNetworks = 8;
 // Tamaño máximo de audio que acepta la central (Mining:Voice:MaxBytes).
 constexpr int64_t kMaxVoiceBytes = 2 * 1024 * 1024;
 // Valor que muestra la consola en lugar de las credenciales.

@@ -16,8 +16,7 @@ const AlarmGroup kAlarmGroups[] = {{"co", kCoAlarm}, {"heat", kHeatAlarm}};
 
 Application::Application(AppContext context)
     : ctx_(std::move(context)),
-      alerts_(*ctx_.outputs, ctx_.settings->alerts.silenceSeconds, ctx_.settings->alerts.buttonFeedback,
-              ctx_.settings->linkConfigured(), ctx_.monotonic) {
+      alerts_(*ctx_.outputs, ctx_.settings->alerts.silenceSeconds, ctx_.settings->linkConfigured(), ctx_.monotonic) {
     menu_.link.configured = ctx_.settings->linkConfigured();
     refreshPending();
 }
@@ -33,7 +32,6 @@ void Application::render(Canvas& canvas) { renderer_.render(menu_, canvas); }
 
 void Application::process(const Event& event) {
     if (const Action* action = std::get_if<Action>(&event)) {
-        alerts_.onButton();
         for (const Intent& intent : menu_.handle(*action)) execute(intent);
     } else if (const MonitorUpdate* update = std::get_if<MonitorUpdate>(&event)) {
         menu_.monitor(update->snapshot, update->assessment);

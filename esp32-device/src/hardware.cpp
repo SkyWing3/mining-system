@@ -106,11 +106,13 @@ IoTask::IoTask(const mining::Settings& settings, mining::PatternOutputs& outputs
 
 void IoTask::begin() {
     if (settings_.alerts.enabled) {
-        const mining::AlertsConfig& alerts = settings_.alerts;
-        // Latch the inactive levels before enabling the drivers so the buzzer (active low) does not chirp.
+        // Latch the inactive level before enabling the driver so the buzzer (active low) does not chirp.
         write(mining::OutputLevels{});
-        for (int pin : {alerts.ledRed, alerts.ledGreen, alerts.ledBlue, alerts.buzzerPin, alerts.motorPin}) pinMode(pin, OUTPUT);
+        pinMode(settings_.alerts.buzzerPin, OUTPUT);
         write(mining::OutputLevels{});
+    } else {
+        // The on-board LED keeps its last color across a restart: turn it off.
+        neopixelWrite(settings_.alerts.ledPin, 0, 0, 0);
     }
     for (Button& button : buttons_) {
         // Pull-up: pressed reads LOW.
@@ -151,13 +153,12 @@ void IoTask::step(mining::Millis now) {
 
 void IoTask::write(const mining::OutputLevels& levels) {
     const mining::AlertsConfig& alerts = settings_.alerts;
-    auto level = [](bool on, bool activeHigh) { return on == activeHigh ? HIGH : LOW; };
-    digitalWrite(alerts.ledRed, level(levels.red, alerts.ledActiveHigh));
-    digitalWrite(alerts.ledGreen, level(levels.green, alerts.ledActiveHigh));
-    digitalWrite(alerts.ledBlue, level(levels.blue, alerts.ledActiveHigh));
-    digitalWrite(alerts.buzzerPin, level(levels.buzzer, alerts.buzzerActiveHigh));
-    // The NPN stage switches the motor on with a high level.
-    digitalWrite(alerts.motorPin, levels.motor ? HIGH : LOW);
+    // The on-board LED is addressable (WS2812 type, driven by the RMT): send a frame only when the color changes.
+    if (firstWrite_ || levels.red != written_.red || levels.green != written_.green || levels.blue != written_.blue) {
+        auto channel = [&](bool on) { return static_cast<uint8_t>(on ? alerts.ledBrightness : 0); };
+        neopixelWrite(alerts.ledPin, channel(levels.red), channel(levels.green), channel(levels.blue));
+    }
+    digitalWrite(alerts.buzzerPin, levels.buzzer == alerts.buzzerActiveHigh ? HIGH : LOW);
     written_ = levels;
     firstWrite_ = false;
 }

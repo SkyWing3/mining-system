@@ -8,12 +8,9 @@ struct Timing {
     int count;
 };
 constexpr Timing kDangerBuzz{400, 400, -1};
-constexpr Timing kDangerVibration{1500, 3500, -1};
 constexpr Timing kCautionBuzz{150, 0, 1};
-constexpr Timing kNoticeVibration{250, 200, 2};
 constexpr Timing kCriticalNoticeBuzz{200, 200, 3};
 constexpr Timing kNoticeBuzz{100, 0, 1};
-constexpr Timing kButtonVibration{60, 0, 1};
 constexpr Millis kLedBlinkMs = 500;
 }  // namespace
 
@@ -65,16 +62,6 @@ void PatternOutputs::stopBuzzer() {
     buzzer_.reset();
 }
 
-void PatternOutputs::vibrate(Millis onMs, Millis offMs, int count) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    motor_ = Pattern{onMs, offMs, count, clock_()};
-}
-
-void PatternOutputs::stopMotor() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    motor_.reset();
-}
-
 OutputLevels PatternOutputs::levels(Millis now) const {
     std::lock_guard<std::mutex> lock(mutex_);
     OutputLevels out;
@@ -86,7 +73,6 @@ OutputLevels PatternOutputs::levels(Millis now) const {
         out.blue = rgb.blue;
     }
     out.buzzer = buzzer_ && buzzer_->active(now);
-    out.motor = motor_ && motor_->active(now);
     return out;
 }
 
@@ -102,11 +88,9 @@ bool PatternOutputs::ledBlink() const {
 
 // --- AlertController --------------------------------------------------
 
-AlertController::AlertController(AlertOutputs& outputs, int silenceSeconds, bool buttonFeedback, bool monitorLink,
-                                 MonotonicClock clock)
+AlertController::AlertController(AlertOutputs& outputs, int silenceSeconds, bool monitorLink, MonotonicClock clock)
     : outputs_(outputs),
       silenceMs_(static_cast<Millis>(silenceSeconds) * 1000),
-      buttonFeedback_(buttonFeedback),
       monitorLink_(monitorLink),
       clock_(std::move(clock)) {
     applyLed();
@@ -136,7 +120,6 @@ void AlertController::onConnection(bool connected) {
 void AlertController::onNotice(const std::string& severity) {
     notice_ = severity;
     if (!alarmRunning_) {
-        outputs_.vibrate(kNoticeVibration.on, kNoticeVibration.off, kNoticeVibration.count);
         const Timing& buzz = severity == "critical" ? kCriticalNoticeBuzz : kNoticeBuzz;
         outputs_.buzz(buzz.on, buzz.off, buzz.count);
     }
@@ -154,10 +137,6 @@ void AlertController::silence() {
     stopAlarm();
 }
 
-void AlertController::onButton() {
-    if (buttonFeedback_ && !alarmRunning_) outputs_.vibrate(kButtonVibration.on, kButtonVibration.off, kButtonVibration.count);
-}
-
 void AlertController::tick() {
     if (level_ == Level::Danger && !alarmRunning_ && !silenced()) startAlarm();
 }
@@ -169,14 +148,12 @@ void AlertController::close() {
 
 void AlertController::startAlarm() {
     outputs_.buzz(kDangerBuzz.on, kDangerBuzz.off, kDangerBuzz.count);
-    outputs_.vibrate(kDangerVibration.on, kDangerVibration.off, kDangerVibration.count);
     alarmRunning_ = true;
 }
 
 void AlertController::stopAlarm() {
     if (!alarmRunning_) return;
     outputs_.stopBuzzer();
-    outputs_.stopMotor();
     alarmRunning_ = false;
 }
 

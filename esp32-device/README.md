@@ -6,9 +6,9 @@ reglas de alerta, misma cola durable y **el mismo protocolo con la central**,
 así que el backend y la web no cambian.
 
 Componentes usados: termómetro infrarrojo MLX90614, sensor de CO SEN0564, tres
-pulsadores, LED RGB, buzzer activo, micrófono digital INMP441, OLED SSD1306 y
-micromotor vibrador. El ADS1115 ya no hace falta: el SEN0564 se lee con el ADC
-interno del ESP32-S3.
+pulsadores, el LED RGB integrado en la placa, buzzer activo, micrófono digital
+INMP441 y OLED SSD1306. El ADS1115 ya no hace falta: el SEN0564 se lee con el
+ADC interno del ESP32-S3.
 
 > El firmware compila y su lógica pasa las pruebas en el computador, pero
 > **todavía no se ha probado en una placa**. Ver [Pendiente de validar](#pendiente-de-validar-en-la-placa).
@@ -20,7 +20,7 @@ cd esp32-device
 pio run -e esp32-s3-n16r8 -t upload    # placa con módulo N16R8 (16 MB de flash)
 pio run -e esp32-s3-n8 -t upload       # módulos N8, N8R2 o N8R8 (8 MB de flash)
 pio device monitor                     # consola serie a 115200 baudios
-pio test -e native                     # 68 pruebas de la lógica, sin placa
+pio test -e native                     # 69 pruebas de la lógica, sin placa
 ```
 
 El módulo está serigrafiado en la placa (por ejemplo `ESP32-S3-WROOM-1 N16R8`).
@@ -51,25 +51,25 @@ Espressif; en clones, guiarse por la serigrafía `GPIOn`.
 | Alimentación | 3V3 / GND | — | 1-2 / 22 |
 | SEN0564 (CO) | salida analógica A | 4 (ADC1) | 4 |
 | Pulsador subir / bajar / enter | a GND (pull-up interno) | 5 / 6 / 7 | 5 / 6 / 7 |
-| LED RGB | R / G / B | 15 / 16 / 17 | 8 / 9 / 10 |
+| LED RGB | integrado en la placa | 48 | — |
 | Buzzer activo | I/O (activo en bajo) | 18 | 11 |
 | OLED SSD1306 y MLX90614 | SDA | 8 | 12 |
 | OLED SSD1306 y MLX90614 | SCL | 9 | 15 |
-| Micromotor | base del NPN por 1 kΩ | 10 | 16 |
 | INMP441 | SCK / WS / SD | 41 / 42 / 40 | J3: 7 / 6 / 8 (columna derecha) |
 | INMP441 | L/R | GND | — |
 
-- **Motor**: la misma etapa de [conexiones.tex](../docs/conexiones.tex) (NPN,
-  1 kΩ a la base, 10 kΩ base-GND, diodo de rueda libre y 100 nF). Se recomienda
-  un condensador de 100-470 µF entre 3V3 y GND cerca del motor: el arranque del
-  motor coincide a veces con los picos de transmisión del Wi-Fi y una caída
-  de tensión reinicia el ESP32 (brownout).
+- **LED RGB**: es el LED direccionable de la placa (tipo WS2812), no lleva
+  cableado. Está en el GPIO 48 en la DevKitC-1 v1.0 y en la mayoría de los
+  clones, y en el 38 en la v1.1; si no enciende con `test outputs`, usar
+  `config set {"alerts":{"led":{"pin":38}}}`. El brillo se ajusta con
+  `alerts.led.brightness` (1-255, 64 por defecto).
 - **SEN0564**: va directo al GPIO 4. Con atenuación de 11 dB el ADC del S3 mide
   hasta ~3,1 V; por encima la lectura se satura.
-- **Pines que no se usan**: 0, 3, 45 y 46 (arranque), 19 y 20 (USB), 26-37
+- **Pines reservados**: 0, 3, 45 y 46 (arranque), 19 y 20 (USB), 26-37
   (flash/PSRAM), 38 y 48 (LED RGB de la placa), 43 y 44 (consola). La
-  configuración los rechaza, igual que los pines repetidos y el CO en un pin sin
-  ADC1 (el ADC2 no funciona con el Wi-Fi activo).
+  configuración no permite asignarlos a otros componentes y rechaza también los
+  pines repetidos y el CO en un pin sin ADC1 (el ADC2 no funciona con el Wi-Fi
+  activo).
 
 ## Configuración
 
@@ -79,19 +79,28 @@ la consola serie; no hace falta recompilar. Tiene el mismo formato que
 
 | Nuevo en el ESP32 | Ya no existe |
 | --- | --- |
-| `wifi.ssid`, `wifi.password` | `display.port`, `sensors.i2c_port` |
+| `wifi.networks` (redes con `ssid` y `password`) | `display.port`, `sensors.i2c_port` |
 | `i2c.sda`, `i2c.scl`, `i2c.frequency` (máx. 100 kHz por el MLX90614) | `sensors.ads1115` |
 | `sensors.co.pin` (en lugar de `channel`), `samples` hasta 64 | `connection.outbox_path`, `voice_outbox_path` |
 | `sensors.simulated`: lecturas sintéticas para demostraciones | `voice.alsa_device` |
 | `voice.pins.sck/ws/sd`, `voice.slot` (`left` o `right`) | |
+| `alerts.led.pin`, `alerts.led.brightness` (en lugar de `red`, `green`, `blue` y `active_high`) | |
 
 [`config/settings.example.json`](config/settings.example.json) tiene todos los
 valores por defecto. Para la primera configuración basta con el Wi-Fi y la
 credencial que genera la web al registrar la manilla:
 
 ```text
-config set {"wifi":{"ssid":"RedMina","password":"clave-wifi"},"connection":{"url":"ws://192.168.1.20/ws/device","api_key":"<64 caracteres>"}}
+config set {"wifi":{"networks":[{"ssid":"RedMina","password":"clave-wifi"}]},"connection":{"url":"ws://192.168.1.20/ws/device","api_key":"<64 caracteres>"}}
 ```
+
+`wifi.networks` admite hasta 8 redes; en una red abierta, `password` queda vacía
+o se omite. La manilla busca las redes al alcance y entra a la de mejor señal;
+si pierde la conexión, vuelve a buscar (cada 10 s mientras no encuentre
+ninguna). Para una sola red también sirven `wifi.ssid` y `wifi.password`. El
+Wi-Fi solo se enciende cuando hay credencial de la central (`connection.api_key`).
+En `config`, las contraseñas aparecen ocultas; si se pega esa salida de vuelta,
+se conservan las guardadas.
 
 `config set` combina el JSON con la configuración guardada, la valida y reinicia
 la placa; un valor `null` borra la clave. También se puede enviar un archivo:
@@ -117,7 +126,7 @@ queda activa la consola para corregirla (modo seguro).
 | `calibrate co clear` | borra la calibración (vuelve a informar voltios) |
 | `simulate gas` / `simulate heat` | picos de prueba con `sensors.simulated` |
 | `i2c scan` | dispositivos del bus I2C (OLED 0x3C, MLX90614 0x5A) |
-| `test outputs` | LED rojo, verde y azul, dos pitidos y una vibración |
+| `test outputs` | LED rojo, verde y azul y dos pitidos |
 | `test buttons [s]` | muestra cada pulsación y un resumen (30 s por defecto) |
 | `restart` | reiniciar |
 

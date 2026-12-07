@@ -39,8 +39,6 @@ public:
     void setLed(mining::LedColor color, bool blink) override { history.push_back({"led", color, blink}); }
     void buzz(mining::Millis on, mining::Millis off, int count) override { history.push_back({"buzz", {}, false, on, off, count}); }
     void stopBuzzer() override { history.push_back({"buzz-stop"}); }
-    void vibrate(mining::Millis on, mining::Millis off, int count) override { history.push_back({"vibrate", {}, false, on, off, count}); }
-    void stopMotor() override { history.push_back({"vibrate-stop"}); }
 
     const Call* last(const std::string& kind) const {
         for (auto it = history.rbegin(); it != history.rend(); ++it) {

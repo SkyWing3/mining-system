@@ -62,7 +62,7 @@ void test_heat_group_combines_ambient_and_object() {
 void test_led_follows_link_and_level() {
     FakeClock clock;
     RecordingOutputs outputs;
-    AlertController alerts(outputs, 60, true, true, clock.fn());
+    AlertController alerts(outputs, 60, true, clock.fn());
     TEST_ASSERT_EQUAL(LedColor::Blue, outputs.last("led")->color);
     TEST_ASSERT_FALSE(outputs.last("led")->blink);
     alerts.onConnection(true);
@@ -84,10 +84,9 @@ void test_led_follows_link_and_level() {
 void test_danger_alarm_can_be_silenced_and_resumes() {
     FakeClock clock;
     RecordingOutputs outputs;
-    AlertController alerts(outputs, 60, true, true, clock.fn());
+    AlertController alerts(outputs, 60, true, clock.fn());
     alerts.onLevel(Level::Danger);
     TEST_ASSERT_EQUAL(-1, outputs.last("buzz")->count);
-    TEST_ASSERT_EQUAL(1500, outputs.last("vibrate")->on);
     alerts.silence();
     TEST_ASSERT_TRUE(alerts.silenced());
     TEST_ASSERT_EQUAL(1u, outputs.count("buzz-stop"));
@@ -103,13 +102,12 @@ void test_danger_alarm_can_be_silenced_and_resumes() {
     TEST_ASSERT_FALSE(alerts.silenced());
 }
 
-void test_notice_double_vibration_and_blue_blink() {
+void test_notice_buzz_and_blue_blink() {
     FakeClock clock;
     RecordingOutputs outputs;
-    AlertController alerts(outputs, 60, true, true, clock.fn());
+    AlertController alerts(outputs, 60, true, clock.fn());
     alerts.onConnection(true);
     alerts.onNotice("critical");
-    TEST_ASSERT_EQUAL(2, outputs.last("vibrate")->count);
     TEST_ASSERT_EQUAL(3, outputs.last("buzz")->count);
     TEST_ASSERT_EQUAL(LedColor::Blue, outputs.last("led")->color);
     TEST_ASSERT_TRUE(outputs.last("led")->blink);
@@ -117,20 +115,21 @@ void test_notice_double_vibration_and_blue_blink() {
     TEST_ASSERT_EQUAL(LedColor::Green, outputs.last("led")->color);
     alerts.onNotice("info");
     TEST_ASSERT_EQUAL(1, outputs.last("buzz")->count);
+    // A notice during the danger alarm does not interrupt the buzzer pattern.
+    alerts.onLevel(Level::Danger);
+    size_t buzzes = outputs.count("buzz");
+    alerts.onNotice("critical");
+    TEST_ASSERT_EQUAL(buzzes, outputs.count("buzz"));
+    TEST_ASSERT_EQUAL(LedColor::Red, outputs.last("led")->color);
 }
 
-void test_button_feedback_and_unmonitored_link() {
+void test_unmonitored_link_starts_green() {
     FakeClock clock;
     RecordingOutputs outputs;
-    AlertController alerts(outputs, 60, true, false, clock.fn());
+    AlertController alerts(outputs, 60, false, clock.fn());
     TEST_ASSERT_EQUAL(LedColor::Green, outputs.last("led")->color);
-    alerts.onButton();
-    TEST_ASSERT_EQUAL(60, outputs.last("vibrate")->on);
-    // No button vibration while the danger alarm is running.
-    alerts.onLevel(Level::Danger);
-    size_t vibrations = outputs.count("vibrate");
-    alerts.onButton();
-    TEST_ASSERT_EQUAL(vibrations, outputs.count("vibrate"));
+    alerts.onConnection(false);
+    TEST_ASSERT_EQUAL(LedColor::Green, outputs.last("led")->color);
 }
 
 void test_pattern_timing() {
@@ -155,14 +154,13 @@ void test_pattern_outputs_drive_levels() {
     OutputLevels levels = outputs.levels(50);
     TEST_ASSERT_TRUE(levels.red && levels.green && !levels.blue);
     TEST_ASSERT_TRUE(levels.buzzer);
-    TEST_ASSERT_FALSE(levels.motor);
     levels = outputs.levels(600);
     TEST_ASSERT_FALSE(levels.red || levels.green);
     TEST_ASSERT_FALSE(levels.buzzer);
-    outputs.vibrate(1500, 3500, -1);
-    TEST_ASSERT_TRUE(outputs.levels(10).motor);
-    outputs.stopMotor();
-    TEST_ASSERT_FALSE(outputs.levels(10).motor);
+    outputs.buzz(400, 400, -1);
+    TEST_ASSERT_TRUE(outputs.levels(10).buzzer);
+    outputs.stopBuzzer();
+    TEST_ASSERT_FALSE(outputs.levels(10).buzzer);
 }
 
 int main() {
@@ -172,8 +170,8 @@ int main() {
     RUN_TEST(test_heat_group_combines_ambient_and_object);
     RUN_TEST(test_led_follows_link_and_level);
     RUN_TEST(test_danger_alarm_can_be_silenced_and_resumes);
-    RUN_TEST(test_notice_double_vibration_and_blue_blink);
-    RUN_TEST(test_button_feedback_and_unmonitored_link);
+    RUN_TEST(test_notice_buzz_and_blue_blink);
+    RUN_TEST(test_unmonitored_link_starts_green);
     RUN_TEST(test_pattern_timing);
     RUN_TEST(test_pattern_outputs_drive_levels);
     return UNITY_END();

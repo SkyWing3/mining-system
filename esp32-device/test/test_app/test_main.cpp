@@ -18,7 +18,7 @@ struct Harness {
         std::string error;
         TEST_ASSERT_TRUE(parseSettings(std::string(defaultSettingsJson()), settings, error));
         if (configured) {
-            settings.wifi.ssid = "Mina";
+            settings.wifi.networks.push_back({"Mina", ""});
             settings.connection->apiKey = std::string(64, 'a');
         }
         settings.alerts.confirmSamples = 1;
@@ -110,8 +110,6 @@ void test_message_from_menu_is_queued() {
     TEST_ASSERT_EQUAL_STRING("Guardado en cola", h.app->menu().deliveryStatus.c_str());
     TEST_ASSERT_EQUAL(1u, h.app->menu().pendingMessages);
     TEST_ASSERT_TRUE(h.linkWakes > 0);
-    // Each press gives a short vibration as feedback.
-    TEST_ASSERT_EQUAL(kMessagesPage + 3, static_cast<int>(h.outputs.count("vibrate")));
     TEST_ASSERT_EQUAL_STRING("HELP|", h.codes()[0].c_str());
 }
 

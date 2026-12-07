@@ -34,6 +34,8 @@ void test_default_config_loads() {
     // Without a credential the link is not configured, as in the Python version.
     TEST_ASSERT_FALSE(settings.linkConfigured());
     TEST_ASSERT_FALSE(settings.alerts.buzzerActiveHigh);
+    TEST_ASSERT_EQUAL(48, settings.alerts.ledPin);
+    TEST_ASSERT_EQUAL(64, settings.alerts.ledBrightness);
     TEST_ASSERT_EQUAL(16000, settings.voice.sampleRate);
 }
 
@@ -48,7 +50,7 @@ void test_minimal_config_uses_defaults() {
 
 void test_configured_link_requires_wifi() {
     std::string key(64, 'a');
-    expectInvalid("{\"connection\":{\"api_key\":\"" + key + "\"}}", "wifi.ssid");
+    expectInvalid("{\"connection\":{\"api_key\":\"" + key + "\"}}", "wifi.networks");
     Settings settings;
     std::string error;
     TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"wifi\":{\"ssid\":\"Mina\",\"password\":\"segura123\"},"
@@ -56,11 +58,38 @@ void test_configured_link_requires_wifi() {
                                            settings, error),
                              error.c_str());
     TEST_ASSERT_TRUE(settings.linkConfigured());
+    TEST_ASSERT_EQUAL(1u, settings.wifi.networks.size());
+}
+
+void test_several_wifi_networks() {
+    Settings settings;
+    std::string error;
+    // A protected network and an open one (empty or missing password).
+    TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"wifi\":{\"networks\":[{\"ssid\":\"Casa\",\"password\":\"segura123\"},"
+                                                   "{\"ssid\":\"Campus\"}]}}"),
+                                           settings, error),
+                             error.c_str());
+    TEST_ASSERT_EQUAL(2u, settings.wifi.networks.size());
+    TEST_ASSERT_EQUAL_STRING("Casa", settings.wifi.networks[0].ssid.c_str());
+    TEST_ASSERT_EQUAL_STRING("segura123", settings.wifi.networks[0].password.c_str());
+    TEST_ASSERT_TRUE(settings.wifi.networks[1].password.empty());
+    // wifi.ssid is added to the list.
+    TEST_ASSERT_TRUE(parseSettings(patched("{\"wifi\":{\"ssid\":\"Mina\",\"networks\":[{\"ssid\":\"Campus\"}]}}"), settings, error));
+    TEST_ASSERT_EQUAL(2u, settings.wifi.networks.size());
+    expectInvalid("{\"wifi\":{\"networks\":[{\"ssid\":\"A\"},{\"ssid\":\"A\"}]}}", "repetida");
+    expectInvalid("{\"wifi\":{\"networks\":[{\"password\":\"segura123\"}]}}", "wifi.networks[0].ssid");
+    expectInvalid("{\"wifi\":{\"networks\":[{\"ssid\":\"A\",\"password\":\"corta\"}]}}", "8 caracteres");
+    expectInvalid("{\"wifi\":{\"networks\":{\"ssid\":\"A\"}}}", "lista");
+    expectInvalid("{\"wifi\":{\"networks\":[\"A\"]}}", "objeto");
 }
 
 void test_duplicate_and_reserved_pins_rejected() {
     expectInvalid("{\"buttons\":{\"up\":6}}", "ya está en uso");
-    expectInvalid("{\"alerts\":{\"motor\":{\"pin\":8}}}", "ya está en uso");
+    expectInvalid("{\"alerts\":{\"buzzer\":{\"pin\":8}}}", "ya está en uso");
+    // The LED is the on-board one: only its two possible GPIO are accepted.
+    expectInvalid("{\"alerts\":{\"led\":{\"pin\":15}}}", "led.pin");
+    expectInvalid("{\"alerts\":{\"led\":{\"brightness\":0}}}", "led.brightness");
+    expectInvalid("{\"buttons\":{\"up\":48}}", "no disponible");
     expectInvalid("{\"buttons\":{\"enter\":19}}", "no disponible");
     expectInvalid("{\"alerts\":{\"buzzer\":{\"pin\":0}}}", "no disponible");
     expectInvalid("{\"voice\":{\"pins\":{\"sd\":35}}}", "no disponible");
@@ -71,6 +100,9 @@ void test_duplicate_and_reserved_pins_rejected() {
     std::string error;
     TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"voice\":{\"enabled\":false},\"buttons\":{\"up\":12}}"), settings, error),
                              error.c_str());
+    // DevKitC-1 v1.1 has the on-board LED on GPIO 38.
+    TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"alerts\":{\"led\":{\"pin\":38}}}"), settings, error), error.c_str());
+    TEST_ASSERT_EQUAL(38, settings.alerts.ledPin);
 }
 
 void test_invalid_values_rejected() {
@@ -121,6 +153,20 @@ void test_masked_secrets_are_hidden_and_never_written_back() {
     TEST_ASSERT_TRUE(merged.find("secreta123") != std::string::npos);
     // An empty password stays visible as empty.
     TEST_ASSERT_TRUE(maskedSettingsJson(defaultSettingsJson()).find(kMaskedSecret) == std::string::npos);
+
+    // Network list: the masked password is replaced by the stored one of the same SSID.
+    std::string networks =
+        patched("{\"wifi\":{\"networks\":[{\"ssid\":\"Casa\",\"password\":\"secreta123\"},{\"ssid\":\"Campus\",\"password\":\"\"}]}}");
+    shown = maskedSettingsJson(networks);
+    TEST_ASSERT_TRUE(shown.find("secreta123") == std::string::npos);
+    TEST_ASSERT_TRUE(mergeSettingsJson(networks, shown, merged, error));
+    Settings settings;
+    TEST_ASSERT_TRUE_MESSAGE(parseSettings(merged, settings, error), error.c_str());
+    TEST_ASSERT_EQUAL_STRING("secreta123", settings.wifi.networks[0].password.c_str());
+    TEST_ASSERT_TRUE(settings.wifi.networks[1].password.empty());
+    // A masked password for a network that was never stored cannot be recovered.
+    TEST_ASSERT_FALSE(mergeSettingsJson(networks, "{\"wifi\":{\"networks\":[{\"ssid\":\"Otra\",\"password\":\"********\"}]}}", merged, error));
+    TEST_ASSERT_TRUE(error.find("Otra") != std::string::npos);
 }
 
 void test_central_url() {
@@ -144,6 +190,7 @@ int main() {
     RUN_TEST(test_default_config_loads);
     RUN_TEST(test_minimal_config_uses_defaults);
     RUN_TEST(test_configured_link_requires_wifi);
+    RUN_TEST(test_several_wifi_networks);
     RUN_TEST(test_duplicate_and_reserved_pins_rejected);
     RUN_TEST(test_invalid_values_rejected);
     RUN_TEST(test_merge_keeps_other_keys_and_null_clears);

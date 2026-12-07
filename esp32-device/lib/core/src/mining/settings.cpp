@@ -14,7 +14,7 @@ namespace mining {
 namespace {
 
 const char kDefaults[] = R"json({
-  "wifi": {"ssid": "", "password": ""},
+  "wifi": {"networks": []},
   "i2c": {"sda": 8, "scl": 9, "frequency": 100000},
   "display": {"address": "0x3C", "rotate": 0},
   "buttons": {"up": 5, "down": 6, "enter": 7, "bounce_seconds": 0.08},
@@ -32,10 +32,8 @@ const char kDefaults[] = R"json({
   },
   "alerts": {
     "enabled": true,
-    "led": {"red": 15, "green": 16, "blue": 17, "active_high": true},
+    "led": {"pin": 48, "brightness": 64},
     "buzzer": {"pin": 18, "active_high": false},
-    "motor": {"pin": 10},
-    "button_feedback": true,
     "silence_seconds": 60,
     "confirm_samples": 3,
     "thresholds": {
@@ -136,12 +134,40 @@ public:
     }
 };
 
-bool readWifi(Reader& r, JsonVariantConst data, WifiConfig& out) {
-    if (!r.object(data, "wifi")) return false;
-    if (!r.text(data["ssid"], "wifi.ssid", 32, out.ssid) || !r.text(data["password"], "wifi.password", 64, out.password))
+bool readWifiNetwork(Reader& r, const std::string& name, JsonVariantConst ssid, JsonVariantConst password, WifiNetwork& out) {
+    if (!r.text(ssid, (name + ".ssid").c_str(), 32, out.ssid) || !r.text(password, (name + ".password").c_str(), 64, out.password))
         return false;
     if (!out.password.empty() && out.password.size() < 8)
-        return r.fail("wifi.password debe tener al menos 8 caracteres (WPA2) o quedar vacía para una red abierta.");
+        return r.fail(name + ".password debe tener al menos 8 caracteres (WPA2) o quedar vacía para una red abierta.");
+    return true;
+}
+
+bool readWifi(Reader& r, JsonVariantConst data, WifiConfig& out) {
+    if (!r.object(data, "wifi")) return false;
+    // A single network can also be given in wifi.ssid / wifi.password.
+    WifiNetwork single;
+    if (!readWifiNetwork(r, "wifi", data["ssid"], data["password"], single)) return false;
+    if (!single.ssid.empty()) out.networks.push_back(single);
+    JsonVariantConst networks = data["networks"];
+    if (!networks.isNull()) {
+        if (!networks.is<JsonArrayConst>()) return r.fail("wifi.networks debe ser una lista de redes.");
+        size_t index = 0;
+        for (JsonVariantConst item : networks.as<JsonArrayConst>()) {
+            std::string name = "wifi.networks[" + std::to_string(index++) + "]";
+            if (!item.is<JsonObjectConst>()) return r.fail(name + " debe ser un objeto con ssid y password.");
+            WifiNetwork network;
+            if (!readWifiNetwork(r, name, item["ssid"], item["password"], network)) return false;
+            if (network.ssid.empty()) return r.fail(name + ".ssid es obligatorio.");
+            out.networks.push_back(network);
+        }
+    }
+    if (out.networks.size() > kMaxWifiNetworks)
+        return r.fail("wifi.networks admite como máximo " + std::to_string(kMaxWifiNetworks) + " redes.");
+    for (size_t i = 0; i < out.networks.size(); ++i) {
+        for (size_t j = 0; j < i; ++j) {
+            if (out.networks[i].ssid == out.networks[j].ssid) return r.fail("wifi: la red " + out.networks[i].ssid + " está repetida.");
+        }
+    }
     return true;
 }
 
@@ -228,21 +254,19 @@ bool readSensors(Reader& r, JsonVariantConst data, SensorsConfig& out) {
 
 bool readAlerts(Reader& r, JsonVariantConst data, AlertsConfig& out) {
     if (!r.object(data, "alerts")) return false;
-    JsonVariantConst led = data["led"], buzzer = data["buzzer"], motor = data["motor"], thresholds = data["thresholds"];
-    return r.object(led, "alerts.led") && r.object(buzzer, "alerts.buzzer") && r.object(motor, "alerts.motor") &&
-           r.object(thresholds, "alerts.thresholds") && r.flag(data["enabled"], "alerts.enabled", out.enabled) &&
-           r.integer(led["red"], "led.red", 0, 48, out.ledRed) && r.integer(led["green"], "led.green", 0, 48, out.ledGreen) &&
-           r.integer(led["blue"], "led.blue", 0, 48, out.ledBlue) &&
-           r.flag(led["active_high"], "led.active_high", out.ledActiveHigh) &&
-           r.integer(buzzer["pin"], "buzzer.pin", 0, 48, out.buzzerPin) &&
-           r.flag(buzzer["active_high"], "buzzer.active_high", out.buzzerActiveHigh) &&
-           r.integer(motor["pin"], "motor.pin", 0, 48, out.motorPin) &&
-           r.flag(data["button_feedback"], "alerts.button_feedback", out.buttonFeedback) &&
-           r.integer(data["silence_seconds"], "alerts.silence_seconds", 5, 600, out.silenceSeconds) &&
-           r.integer(data["confirm_samples"], "alerts.confirm_samples", 1, 30, out.confirmSamples) &&
-           r.threshold(thresholds["co_ppm"], "co_ppm", out.coPpm) &&
-           r.threshold(thresholds["ambient_c"], "ambient_c", out.ambientC) &&
-           r.threshold(thresholds["object_c"], "object_c", out.objectC);
+    JsonVariantConst led = data["led"], buzzer = data["buzzer"], thresholds = data["thresholds"];
+    if (!r.object(led, "alerts.led") || !r.object(buzzer, "alerts.buzzer") || !r.object(thresholds, "alerts.thresholds") ||
+        !r.flag(data["enabled"], "alerts.enabled", out.enabled) || !r.integer(led["pin"], "led.pin", 0, 48, out.ledPin) ||
+        !r.integer(led["brightness"], "led.brightness", 1, 255, out.ledBrightness) ||
+        !r.integer(buzzer["pin"], "buzzer.pin", 0, 48, out.buzzerPin) ||
+        !r.flag(buzzer["active_high"], "buzzer.active_high", out.buzzerActiveHigh) ||
+        !r.integer(data["silence_seconds"], "alerts.silence_seconds", 5, 600, out.silenceSeconds) ||
+        !r.integer(data["confirm_samples"], "alerts.confirm_samples", 1, 30, out.confirmSamples) ||
+        !r.threshold(thresholds["co_ppm"], "co_ppm", out.coPpm) || !r.threshold(thresholds["ambient_c"], "ambient_c", out.ambientC) ||
+        !r.threshold(thresholds["object_c"], "object_c", out.objectC))
+        return false;
+    if (out.ledPin != 48 && out.ledPin != 38) return r.fail("led.pin debe ser 48 o 38, el GPIO del LED RGB de la placa.");
+    return true;
 }
 
 bool readVoice(Reader& r, JsonVariantConst data, VoiceConfig& out) {
@@ -271,10 +295,8 @@ bool validatePins(Reader& r, const Settings& s) {
         {"i2c.sda", s.i2c.sda}, {"i2c.scl", s.i2c.scl},
         {"buttons.up", s.buttons.up}, {"buttons.down", s.buttons.down}, {"buttons.enter", s.buttons.enter},
     };
-    if (s.alerts.enabled) {
-        pins.insert(pins.end(), {{"led.red", s.alerts.ledRed}, {"led.green", s.alerts.ledGreen}, {"led.blue", s.alerts.ledBlue},
-                                 {"buzzer.pin", s.alerts.buzzerPin}, {"motor.pin", s.alerts.motorPin}});
-    }
+    // The on-board LED (38 or 48) is not in the list: those GPIO are reserved for it and no other function can use them.
+    if (s.alerts.enabled) pins.push_back({"buzzer.pin", s.alerts.buzzerPin});
     if (s.sensors.co.enabled && !s.sensors.simulated) {
         if (!isAdc1Gpio(s.sensors.co.pin))
             return r.fail("co.pin debe ser un GPIO con ADC1 (1 a 10): el ADC2 no funciona con el Wi-Fi activo.");
@@ -316,6 +338,31 @@ void dropMasked(JsonVariant patch, const char* section, const char* key) {
     if (value.is<const char*>() && std::string(value.as<const char*>()) == kMaskedSecret) patch[section].remove(key);
 }
 
+bool isMasked(JsonVariantConst value) { return value.is<const char*>() && std::string(value.as<const char*>()) == kMaskedSecret; }
+
+// The network list replaces the stored one as a whole, so a masked password is
+// swapped for the stored password of the same SSID.
+bool restoreMaskedNetworks(JsonVariant patch, JsonVariantConst base, std::string& error) {
+    JsonVariant networks = patch["wifi"]["networks"];
+    if (!networks.is<JsonArray>()) return true;
+    for (JsonVariant network : networks.as<JsonArray>()) {
+        if (!isMasked(network["password"])) continue;
+        std::string ssid = network["ssid"] | "";
+        const char* stored = nullptr;
+        for (JsonVariantConst known : base["wifi"]["networks"].as<JsonArrayConst>()) {
+            if (ssid == (known["ssid"] | "") && known["password"].is<const char*>()) stored = known["password"].as<const char*>();
+        }
+        if (stored == nullptr && ssid == (base["wifi"]["ssid"] | "") && base["wifi"]["password"].is<const char*>())
+            stored = base["wifi"]["password"].as<const char*>();
+        if (stored == nullptr) {
+            error = "La contraseña de la red " + ssid + " está oculta y no hay una guardada: escríbela completa.";
+            return false;
+        }
+        network["password"] = std::string(stored);
+    }
+    return true;
+}
+
 }  // namespace
 
 const char* defaultSettingsJson() { return kDefaults; }
@@ -346,7 +393,8 @@ bool parseSettings(JsonVariantConst root, Settings& out, std::string& error) {
         ok = readConnection(r, root["connection"], connection);
         if (ok) s.connection = connection;
     }
-    if (ok && s.linkConfigured() && s.wifi.ssid.empty()) ok = r.fail("wifi.ssid es obligatorio para conectar con la central.");
+    if (ok && s.linkConfigured() && s.wifi.networks.empty())
+        ok = r.fail("Falta una red Wi-Fi en wifi.networks para conectar con la central.");
     if (ok && s.sensors.mlx90614.enabled && s.i2c.frequency > 100000)
         ok = r.fail("i2c.frequency: el MLX90614 admite como máximo 100000 Hz.");
     if (ok && s.sensors.mlx90614.enabled && s.sensors.mlx90614.address == s.display.address)
@@ -386,6 +434,7 @@ bool mergeSettingsJson(const std::string& current, const std::string& patch, std
     }
     dropMasked(changes.as<JsonVariant>(), "wifi", "password");
     dropMasked(changes.as<JsonVariant>(), "connection", "api_key");
+    if (!restoreMaskedNetworks(changes.as<JsonVariant>(), base.as<JsonVariantConst>(), error)) return false;
     if (!base.is<JsonObject>()) base.to<JsonObject>();
     merge(base.as<JsonVariant>(), changes.as<JsonVariantConst>());
     merged.clear();
@@ -399,6 +448,13 @@ std::string maskedSettingsJson(const std::string& json) {
     for (const auto& [section, key] : {std::make_pair("wifi", "password"), std::make_pair("connection", "api_key")}) {
         JsonVariant value = document[section][key];
         if (value.is<const char*>() && *value.as<const char*>() != '\0') value.set(kMaskedSecret);
+    }
+    JsonVariant networks = document["wifi"]["networks"];
+    if (networks.is<JsonArray>()) {
+        for (JsonVariant network : networks.as<JsonArray>()) {
+            JsonVariant value = network["password"];
+            if (value.is<const char*>() && *value.as<const char*>() != '\0') value.set(kMaskedSecret);
+        }
     }
     std::string out;
     serializeJsonPretty(document, out);
