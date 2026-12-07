@@ -30,6 +30,11 @@ cd "$tls_dir"
 names=(franco-rasp4.local localhost 127.0.0.1)
 short_host="$(hostname -s 2>/dev/null || hostname)"
 [[ -n "$short_host" && "$short_host" != localhost ]] && names+=("${short_host%.local}.local")
+# macOS announces its Bonjour name, which may differ from the host name (for example "-2" after a conflict).
+if command -v scutil >/dev/null 2>&1; then
+  bonjour_name="$(scutil --get LocalHostName 2>/dev/null || true)"
+  [[ -n "$bonjour_name" ]] && names+=("$bonjour_name.local")
+fi
 if command -v hostname >/dev/null && hostname -I >/dev/null 2>&1; then
   for address in $(hostname -I); do [[ "$address" == *:* ]] || names+=("$address"); done
 fi

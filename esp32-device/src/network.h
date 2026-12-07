@@ -28,6 +28,7 @@ bool resolveHost(const std::string& host, IPAddress& address);
 // WebSocket que además informa por qué falló el último intento de conexión (TLS incluido).
 class CentralSocket : public WebSocketsClient {
 public:
+    CentralSocket();
     // true una vez por intento fallido, con el código de error de TLS o del socket.
     bool takeFailure(int& code);
 

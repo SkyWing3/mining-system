@@ -54,7 +54,8 @@ std::string MbedPasswordHasher::randomSalt() {
 std::optional<mining::PasswordRecord> loadConsolePassword(uint32_t& failures) {
     Preferences preferences;
     failures = 0;
-    if (!preferences.begin(kNamespace, true)) return std::nullopt;
+    // Read-write so the namespace exists from the first boot (read-only fails noisily without it).
+    if (!preferences.begin(kNamespace, false)) return std::nullopt;
     mining::PasswordRecord record;
     record.iterations = preferences.getUInt("iter", 0);
     char salt[kSaltBytes], hash[kHashBytes];

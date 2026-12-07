@@ -10,6 +10,7 @@
 //   mining-voice-upload  subida HTTP de las grabaciones (núcleo 0)
 //   mining-console       consola serie (núcleo 1)
 #include <Arduino.h>
+#include <esp_system.h>
 
 #include <algorithm>
 
@@ -61,6 +62,25 @@ void sensorTask(void*) {
     }
 }
 
+// The panic details go to the UART connector; this leaves a trace on both consoles.
+void logResetReason() {
+    switch (esp_reset_reason()) {
+        case ESP_RST_PANIC:
+            LOG_W("Reinicio anterior por un error del firmware");
+            break;
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT:
+            LOG_W("Reinicio anterior por el watchdog");
+            break;
+        case ESP_RST_BROWNOUT:
+            LOG_W("Reinicio anterior por baja tensión (batería o fuente)");
+            break;
+        default:
+            break;
+    }
+}
+
 // Invalid configuration: show the error and keep only the console so it can be fixed.
 void safeMode(device::ConsoleContext& console, const std::string& error) {
     LOG_E("Configuración inválida: %s", error.c_str());
@@ -78,6 +98,7 @@ void setup() {
     device::beginSerial();
     mining::setLogSink(serialLog);
     LOG_I("Manilla minera ESP32-S3");
+    logResetReason();
     device::useExternalMemoryForTls();
 
     events = new mining::EventQueue(48);

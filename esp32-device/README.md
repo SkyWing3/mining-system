@@ -230,6 +230,10 @@ fines de seguridad.
 
 ## Pendiente de validar en la placa
 
+- Subida de voz por HTTPS: el WebSocket por `wss://` (verificación de la
+  autoridad y del nombre `.local`, rechazo de otra autoridad) y la contraseña de
+  la consola ya se probaron en la placa; la subida de una grabación por HTTPS no.
+
 - Si la grabación queda en silencio, cambiar `voice.slot` a `right` (depende
   del orden de canales del I2S).
 - Posición vertical del texto en la OLED (desplazamientos de `src/display.cpp`).

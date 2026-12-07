@@ -191,6 +191,13 @@ bool resolveHost(const std::string& host, IPAddress& address) {
 
 // --- CentralSocket -------------------------------------------------------------
 
+CentralSocket::CentralSocket() {
+    // WebSockets 2.7.3 only sets these with a client certificate. Left uninitialized (the object
+    // lives in the heap), the TLS client would parse random memory as one: a format error or a crash.
+    _client_cert = nullptr;
+    _client_key = nullptr;
+}
+
 bool CentralSocket::takeFailure(int& code) {
     if (_lastConnectionFail == 0 || _lastConnectionFail == seenFailure_) return false;
     seenFailure_ = _lastConnectionFail;
@@ -315,7 +322,7 @@ void LinkTask::onEvent(WStype_t type, uint8_t* payload, size_t length) {
     switch (type) {
         case WStype_CONNECTED:
             state_ = State::Open;
-            LOG_I("WebSocket abierto con la central");
+            LOG_I("WebSocket abierto con la central (pila libre %u B)", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
             session_.opened(now, [this](const std::string& frame) { return socket_.sendTXT(frame.c_str(), frame.size()); });
             break;
         case WStype_TEXT:
@@ -340,7 +347,8 @@ Uploader::Uploader(const mining::Settings& settings, mining::VoiceQueue& voices,
     mining::parseCentralUrl(settings.connection->url, url_, error);
 }
 
-void Uploader::begin() { xTaskCreatePinnedToCore(entry, "mining-voice-upload", 8192, this, 2, &task_, 0); }
+// The TLS handshake alone takes about 5 KB of stack (measured on the link task); HTTPClient adds its own.
+void Uploader::begin() { xTaskCreatePinnedToCore(entry, "mining-voice-upload", 12288, this, 2, &task_, 0); }
 
 void Uploader::wake() {
     if (task_ != nullptr) xTaskNotifyGive(task_);
