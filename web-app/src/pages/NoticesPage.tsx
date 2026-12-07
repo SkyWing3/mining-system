@@ -65,7 +65,7 @@ export function NoticesPage({ version, compose, onError }: { version: number; co
         ) : (
           <Empty
             title="Sin avisos enviados"
-            text="Envía un aviso para que las manillas lo muestren con vibración, sonido y luz."
+            text="Envía un aviso para que las manillas lo muestren con sonido y luz."
             action={<button className="button primary" onClick={compose}><Megaphone size={16} />Enviar aviso</button>}
           />
         )}

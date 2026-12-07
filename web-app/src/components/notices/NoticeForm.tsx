@@ -72,7 +72,7 @@ export function NoticeForm({ catalog, devices, initialDeviceId, close, sent }: {
   }
 
   return (
-    <Modal title="Enviar aviso" subtitle="La manilla lo muestra en la OLED con vibración, sonido y luz." close={close}>
+    <Modal title="Enviar aviso" subtitle="La manilla lo muestra en la OLED con sonido y luz." close={close}>
       <ApplicationForm className="dialog-form" onSubmit={submit}>
         <Select
           label="Aviso"

@@ -172,7 +172,7 @@ Esta confirmación se envía después del guardado y significa **recibido por la
 | `temperatureC` | MLX90614, temperatura ambiente | −50..150 °C |
 | `objectTemperatureC` | MLX90614, temperatura de objeto | −70..380 °C |
 | `gasPpm` | SEN0564, solo con calibración configurada | 0..1 000 000 ppm |
-| `gasVoltage` | SEN0564 en A0 del ADS1115 | 0..5,5 V |
+| `gasVoltage` | SEN0564 en el ADC del ESP32-S3 (GPIO 4, hasta ~3,1 V) | 0..5,5 V |
 | `batteryPercent` | Sin hardware en el circuito actual; se omite | 0..100 % |
 | `level` | Nivel calculado por la manilla con sus umbrales | `normal`, `caution`, `danger` |
 | `simulated` | `true` si proviene del simulador | — |
