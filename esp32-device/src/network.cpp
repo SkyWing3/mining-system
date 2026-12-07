@@ -417,31 +417,34 @@ int Uploader::post(const mining::QueuedVoice& voice, std::string& detail) {
 
     WiFiClient plain;
     WiFiClientSecure secure;
-    std::string url;
-    if (url_.secure) {
-        // Connects to the resolved IP but verifies the certificate against the central's name;
-        // HTTPClient then reuses this open connection.
-        secure.setHandshakeTimeout(15);
-        const char* ca = settings_.connection->caCert.c_str();
-        if (!secure.connect(address, url_.port, url_.host.c_str(), ca, nullptr, nullptr)) {
-            char text[8];
-            detail = describeTlsError(secure.lastError(text, sizeof text), url_.host);
-            fclose(file);
-            return 0;
-        }
-        url = "https://" + url_.host + ":" + std::to_string(url_.port) + url_.voicePath();
-    } else {
-        url = "http://" + std::string(address.toString().c_str()) + ":" + std::to_string(url_.port) + url_.voicePath();
-    }
     WiFiClient& client = url_.secure ? static_cast<WiFiClient&>(secure) : plain;
+    std::string url = url_.secure ? "https://" + url_.host + ":" + std::to_string(url_.port) + url_.voicePath()
+                                  : "http://" + std::string(address.toString().c_str()) + ":" + std::to_string(url_.port) + url_.voicePath();
     HTTPClient http;
     http.setConnectTimeout(8000);
     http.setTimeout(30000);
     http.setReuse(false);
+    // begin() before connecting: given a client that is already connected while its own host is
+    // still unset, HTTPClient::begin() closes it as a host switch and sendRequest() reconnects alone.
     if (!http.begin(client, url.c_str())) {
         fclose(file);
         detail = "URL inválida";
         return 0;
+    }
+    if (url_.secure) {
+        // Connects to the resolved IP but verifies the certificate against the central's name;
+        // sendRequest() then reuses this open connection. Should HTTPClient reconnect by itself,
+        // setCACert keeps that connection verified as well.
+        secure.setHandshakeTimeout(15);
+        const char* ca = settings_.connection->caCert.c_str();
+        secure.setCACert(ca);
+        if (!secure.connect(address, url_.port, url_.host.c_str(), ca, nullptr, nullptr)) {
+            char text[8];
+            detail = describeTlsError(secure.lastError(text, sizeof text), url_.host);
+            http.end();
+            fclose(file);
+            return 0;
+        }
     }
     http.addHeader("Content-Type", "audio/wav");
     http.addHeader("X-Device-Key", settings_.connection->apiKey.c_str());
