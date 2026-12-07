@@ -1,0 +1,117 @@
+% Compilar desde docs: pdflatex informe_simulacion.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{amsmath,booktabs,tabularx,array,enumitem,xcolor,hyperref}
+\definecolor{Wine}{HTML}{852A3B}
+\hypersetup{colorlinks,linkcolor=Wine,urlcolor=Wine}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\title{\textbf{Gemelo digital minero}\\[2pt]\large Informe breve de la simulación: implementación, datos y fuentes}
+\author{Mining System — IoT, UCB}
+\date{27 de noviembre de 2026}
+
+\begin{document}
+\maketitle
+
+\section{Resumen}
+El gemelo digital (\code{simulation/}) es una aplicación web en 3D (React Three Fiber, WebGL~2) que
+reproduce una mina subterránea, un minero controlable y la manilla IoT del proyecto. La manilla simulada
+ejecuta un port en TypeScript del firmware del ESP32, mide un ambiente simulado y se comunica con una
+central simulada. Todos los datos están rotulados como simulados (\code{"simulated": true} en cada trama,
+\code{SIM} en la OLED); no hay conexión con la central real.
+
+\section{Últimas implementaciones}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Fase} & \textbf{Contenido} \\
+\midrule
+F0--F1 (22/11) & Auditoría de repositorios y licencias; monorepo; motor gráfico (material triplanar de roca, iluminación horneada, posprocesado, colisiones por BVH). \\
+F2A (23/11) & Minero articulado procedural (WASD, 1.ª y 3.ª persona); port del firmware (\code{packages/device-sim}, 22 módulos, 56 pruebas portadas); ambiente de CO y temperatura; central simulada. \\
+F2B (26/11) & Mina de 1,9~km en dos niveles; generación por cercanía al minero; cuartos de gas y de calor; red Wi-Fi de 12 antenas con propagación por galerías; manilla sin señal con cola de mensajes; mapa (tecla M). \\
+Ajuste (26/11) & OLED con las fuentes bitmap reales de U8g2 (coincidencia píxel a píxel con la placa); pulsadores en teclado y rueda. \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent Estado de pruebas: 106 pruebas unitarias y 4 E2E (Playwright) en verde; typecheck y lint sin errores.
+
+\section{Modelos de simulación}
+\begin{itemize}
+  \item \textbf{Ambiente} (\code{packages/mine-environment}): CO y temperatura en cualquier punto. Cada fuente
+  se diluye exponencialmente con la distancia medida por las galerías (Dijkstra sobre el grafo de nodos);
+  las voladuras decaen además con una vida media. El aire se calienta desde la bocamina hacia la roca.
+  Modelo didáctico, no un cálculo de ventilación.
+  \item \textbf{Sensores} (\code{device-sim/src/sensors.ts}): primer orden con ruido gaussiano.
+  SEN0564 (CO): $\tau = 8$~s, $\sigma = 1{,}2$~ppm. MLX90614 ambiente: $\tau = 25$~s, $\sigma = 0{,}08$~°C;
+  objeto: $\tau = 0{,}6$~s, $\sigma = 0{,}15$~°C.
+  \item \textbf{Niveles y alertas}: confirmación de 3 muestras e histéresis (CO 5~ppm, ambiente 1~°C, objeto 2~°C),
+  igual que el firmware. Alarmas automáticas \code{CO\_ALARM} y \code{HEAT\_ALARM}.
+  \item \textbf{Radio} (\code{mine-environment/src/radio.ts}):
+  $\mathrm{RSSI} = P_{tx} - L_{1m} - 10\,n\log_{10} d - \alpha d - \kappa\sum|\theta| - \sum \text{esquinas} - \sum \text{tapones}$,
+  con $L_{1m}=40$~dB, $n=2$, $\alpha=0{,}1$~dB/m, $\kappa=6$~dB/rad y 16~dB por esquina de 90°. La señal no atraviesa la roca.
+  \item \textbf{Estación Wi-Fi} (\code{device-sim/src/wifi.ts}): asociación por encima de $-85$~dBm (2,2~s),
+  desasociación tras 6~s bajo $-90$~dBm, pérdida TCP de 3~\% a $-80$~dBm y 50~\% a $-87$~dBm, retransmisión
+  de 300~ms a 8~s, cola con hora original y presencia de 90~s en la central.
+\end{itemize}
+
+\section{Datos usados}
+\subsection*{Umbrales de la manilla}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Métrica & Precaución & Peligro \\
+\midrule
+CO (ppm) & 35 & 200 \\
+Temperatura ambiente (°C) & 32 & 38 \\
+Temperatura de superficie (°C) & 60 & 90 \\
+\bottomrule
+\end{tabular}
+
+\subsection*{Escenario ambiental (\code{config/mina-simulada.json})}
+Aire de ingreso 11~°C; roca 27~°C; CO de fondo 0,5~ppm; refugios con aire controlado a 18~°C.
+
+\smallskip
+\begin{tabularx}{\linewidth}{@{}X r r@{}}
+\toprule
+Fuente & CO (ppm) & Calor aire / sup. (°C) \\
+\midrule
+Humos de voladura (2 frentes, vida media 7~min) & 700 & +7 / +12 \\
+Motores diésel en el taller & 58 & +3 / +6 \\
+Escape diésel en zonas de carguío (2) & 40 & +5 / +4 \\
+CO acumulado en labor abandonada & 420 & +1 / -- \\
+Frente sin ventilación auxiliar & 120 & +8 / +5 \\
+Incendio latente en labor antigua & 950 & +12 / +45 \\
+Afloramiento de agua termal & 0 & +14 / +62 \\
+\bottomrule
+\end{tabularx}
+
+\section{De dónde salen los datos}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Dato} & \textbf{Origen} \\
+\midrule
+Lógica de la manilla, umbrales, histéresis, menú, cola, enlace & Firmware del propio proyecto (\code{esp32-device/lib/core}), portado sin cambios de comportamiento. \\
+Formato de tramas y avisos & \code{docs/api.md} y catálogo del backend del proyecto. \\
+Respuesta del sensor de CO & Hoja de datos del SEN0564 (modo simulado del firmware). \\
+Tiempos Wi-Fi (6~s, reintento 1~s, \emph{timeout} 10~s y 30~s) & ESP-IDF por defecto y \code{network.cpp} / \code{link\_session.cpp} del firmware. \\
+Geometría de la mina y fuentes de gas & Diseño propio en \code{config/mina-simulada.json}; valores elegidos como escenarios didácticos verosímiles, no mediciones de una mina real. \\
+Parámetros de propagación & Modelo log-distancia estándar con pérdidas por curvas y esquinas; valores didácticos (ADR-015). \\
+Fuentes de la OLED & U8g2 2.36.18 (\code{helvR08}, \code{helvR10}), licencia X11 de Adobe/DEC. \\
+Texturas & 8 texturas CC0 de Poly Haven, con hash verificado en \code{assets/manifest.lock.json}. \\
+Código adaptado & three-mesh-bvh (MIT), mezcla triplanar de B.~Golus (Unlicense), mulberry32 (dominio público). \\
+\bottomrule
+\end{tabularx}
+
+\section{Limitaciones}
+\begin{itemize}
+  \item Ambiente y radio son modelos didácticos: no sirven para diseñar ventilación ni una red real.
+  \item Sin conexión con la central real (el navegador no puede enviar \code{X-Device-Key}).
+  \item Humo y vapor representados como niebla; aún no hay superficie, pique ni maquinaria (F3 en adelante).
+\end{itemize}
+
+\end{document}

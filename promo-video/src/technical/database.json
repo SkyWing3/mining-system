@@ -1,0 +1,216 @@
+{
+  "tables": {
+    "query": "SHOW TABLES;",
+    "columns": [
+      "Tables_in_mining_demo_video2"
+    ],
+    "rows": [
+      [
+        "__EFMigrationsHistory"
+      ],
+      [
+        "Devices"
+      ],
+      [
+        "Events"
+      ],
+      [
+        "Messages"
+      ],
+      [
+        "Notices"
+      ],
+      [
+        "Readings"
+      ],
+      [
+        "Users"
+      ],
+      [
+        "VoiceMessages"
+      ]
+    ]
+  },
+  "links": {
+    "query": "SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME\nFROM information_schema.KEY_COLUMN_USAGE\nWHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL\nORDER BY TABLE_NAME;",
+    "columns": [
+      "TABLE_NAME",
+      "COLUMN_NAME",
+      "REFERENCED_TABLE_NAME"
+    ],
+    "rows": [
+      [
+        "Devices",
+        "UserId",
+        "Users"
+      ],
+      [
+        "Messages",
+        "DeviceId",
+        "Devices"
+      ],
+      [
+        "Notices",
+        "DeviceId",
+        "Devices"
+      ],
+      [
+        "Readings",
+        "DeviceId",
+        "Devices"
+      ],
+      [
+        "VoiceMessages",
+        "DeviceId",
+        "Devices"
+      ]
+    ]
+  },
+  "readings": {
+    "query": "SELECT Id, DeviceName, MinerName, Zone, TemperatureC, GasPpm, Level,\n       TIME(ReceivedAt) AS ReceivedAtUTC\nFROM Readings WHERE DeviceName = 'Manilla 01' ORDER BY Id DESC LIMIT 6;",
+    "columns": [
+      "Id",
+      "DeviceName",
+      "MinerName",
+      "Zone",
+      "TemperatureC",
+      "GasPpm",
+      "Level",
+      "ReceivedAtUTC"
+    ],
+    "rows": [
+      [
+        "6",
+        "Manilla 01",
+        "Lucía Quispe",
+        "Galería norte",
+        "36.6",
+        "35",
+        "caution",
+        "13:58:56.629051"
+      ],
+      [
+        "5",
+        "Manilla 01",
+        "Lucía Quispe",
+        "Galería norte",
+        "39.5",
+        "48",
+        "danger",
+        "13:58:39.760578"
+      ],
+      [
+        "4",
+        "Manilla 01",
+        "Lucía Quispe",
+        "Galería norte",
+        "35.8",
+        "32",
+        "caution",
+        "13:58:36.059899"
+      ],
+      [
+        "3",
+        "Manilla 01",
+        "Lucía Quispe",
+        "Galería norte",
+        "31.2",
+        "18",
+        "normal",
+        "13:58:31.958682"
+      ],
+      [
+        "1",
+        "Manilla 01",
+        "Lucía Quispe",
+        "Galería norte",
+        "29.4",
+        "12",
+        "normal",
+        "13:58:06.786738"
+      ]
+    ]
+  },
+  "messages": {
+    "query": "SELECT Id, Code, DeviceName, TIME(SentAt) AS SentUTC,\n       TIME(ReceivedAt) AS ReceivedUTC, TIME(ReviewedAt) AS ReviewedUTC, ReviewedBy\nFROM Messages ORDER BY Id DESC LIMIT 4;",
+    "columns": [
+      "Id",
+      "Code",
+      "DeviceName",
+      "SentUTC",
+      "ReceivedUTC",
+      "ReviewedUTC",
+      "ReviewedBy"
+    ],
+    "rows": [
+      [
+        "3",
+        "COLLAPSE",
+        "Manilla 01",
+        "13:58:06.827000",
+        "13:58:06.828687",
+        "13:59:16.564445",
+        "Operaciones Central"
+      ],
+      [
+        "2",
+        "HELP",
+        "Manilla 01",
+        "13:58:06.824000",
+        "13:58:06.826071",
+        "NULL",
+        "NULL"
+      ],
+      [
+        "1",
+        "OK",
+        "Manilla 02",
+        "13:58:06.806000",
+        "13:58:06.812859",
+        "NULL",
+        "NULL"
+      ]
+    ]
+  },
+  "notices": {
+    "query": "SELECT Id, Code, DeviceName, TIME(CreatedAt) AS CreatedUTC,\n       TIME(DeliveredAt) AS DeliveredUTC, TIME(ReadAt) AS ReadUTC\nFROM Notices ORDER BY Id DESC LIMIT 4;",
+    "columns": [
+      "Id",
+      "Code",
+      "DeviceName",
+      "CreatedUTC",
+      "DeliveredUTC",
+      "ReadUTC"
+    ],
+    "rows": [
+      [
+        "1",
+        "SURFACE",
+        "Manilla 01",
+        "13:59:45.204619",
+        "13:59:49.103131",
+        "13:59:51.450771"
+      ]
+    ]
+  },
+  "triggers": {
+    "query": "SELECT TRIGGER_NAME, ACTION_TIMING, EVENT_MANIPULATION\nFROM information_schema.TRIGGERS\nWHERE TRIGGER_SCHEMA = DATABASE() AND EVENT_OBJECT_TABLE = 'Readings'\nORDER BY TRIGGER_NAME;",
+    "columns": [
+      "TRIGGER_NAME",
+      "ACTION_TIMING",
+      "EVENT_MANIPULATION"
+    ],
+    "rows": [
+      [
+        "TR_Readings_NoDelete",
+        "BEFORE",
+        "DELETE"
+      ],
+      [
+        "TR_Readings_NoUpdate",
+        "BEFORE",
+        "UPDATE"
+      ]
+    ]
+  }
+}

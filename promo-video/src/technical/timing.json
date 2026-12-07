@@ -1,0 +1,21 @@
+{
+  "intro": 351,
+  "dashboard": 416,
+  "live": 1128,
+  "chart": 394,
+  "messages": 442,
+  "voice": 395,
+  "notices": 444,
+  "management": 442,
+  "routes": 420,
+  "device": 428,
+  "telemetry": 527,
+  "realtime": 418,
+  "message-code": 434,
+  "voice-code": 394,
+  "db-map": 439,
+  "db-readings": 439,
+  "db-messages": 432,
+  "db-integrity": 436,
+  "outro": 446
+}

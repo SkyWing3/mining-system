@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using MiningSystem.Models;
+using MiningSystem.Domain;
 
 namespace MiningSystem.Data;
 
@@ -9,22 +9,24 @@ public sealed class MiningDb(DbContextOptions<MiningDb> options) : DbContext(opt
     public DbSet<User> Users => Set<User>();
     public DbSet<MiningDevice> Devices => Set<MiningDevice>();
     public DbSet<MiningMessage> Messages => Set<MiningMessage>();
-    public DbSet<Telemetry> Readings => Set<Telemetry>();
+    public DbSet<Reading> Readings => Set<Reading>();
     public DbSet<AuditEvent> Events => Set<AuditEvent>();
+    public DbSet<VoiceMessage> VoiceMessages => Set<VoiceMessage>();
+    public DbSet<DeviceNotice> Notices => Set<DeviceNotice>();
+
+    public void Audit(string actor, string description, DateTime createdAt) =>
+        Events.Add(new AuditEvent { Actor = actor, Description = description, CreatedAt = createdAt });
 
     protected override void OnModelCreating(ModelBuilder model)
     {
-        model.Entity<User>().HasIndex(x => x.Email).IsUnique();
-        model.Entity<MiningDevice>().HasIndex(x => x.Name).IsUnique();
-        model.Entity<MiningDevice>().HasIndex(x => x.KeyHash).IsUnique();
-        model.Entity<MiningDevice>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-        model.Entity<MiningMessage>().HasIndex(x => new { x.DeviceId, x.ClientMessageId }).IsUnique();
-        model.Entity<MiningMessage>().HasIndex(x => x.ReceivedAt);
-        model.Entity<Telemetry>().HasIndex(x => new { x.DeviceId, x.ReceivedAt });
-        // SQLite drops DateTime.Kind; restore UTC before serializing API responses.
+        model.UseCollation("utf8mb4_bin");
+        model.ApplyConfigurationsFromAssembly(typeof(MiningDb).Assembly);
+
+        // MySQL DATETIME does not store the time zone; all application dates are UTC.
         var utc = new ValueConverter<DateTime, DateTime>(value => value.ToUniversalTime(), value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
         foreach (var entity in model.Model.GetEntityTypes())
             foreach (var property in entity.GetProperties())
-                if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?)) property.SetValueConverter(utc);
+                if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                    property.SetValueConverter(utc);
     }
 }

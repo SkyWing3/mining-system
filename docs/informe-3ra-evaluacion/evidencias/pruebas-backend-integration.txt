@@ -1,0 +1,35 @@
+test_authentication_and_csrf_required (test_api.BackendTests.test_authentication_and_csrf_required) ... ok
+test_automatic_alarm_keeps_detail_and_counts_as_alert (test_api.BackendTests.test_automatic_alarm_keeps_detail_and_counts_as_alert) ... ok
+test_contract_and_catalog_match_the_oled (test_api.BackendTests.test_contract_and_catalog_match_the_oled) ... ok
+test_cookie_and_account_roles (test_api.BackendTests.test_cookie_and_account_roles) ... ok
+test_database_policies_protect_history (test_api.BackendTests.test_database_policies_protect_history) ... ok
+test_database_policies_protect_voice_notices_and_alarm_detail (test_api.BackendTests.test_database_policies_protect_voice_notices_and_alarm_detail) ... ok
+test_disabling_a_device_closes_its_socket (test_api.BackendTests.test_disabling_a_device_closes_its_socket) ... ok
+test_historical_identity_survives_reassignment (test_api.BackendTests.test_historical_identity_survives_reassignment) ... ok
+test_idempotent_retry_and_catalog_validation (test_api.BackendTests.test_idempotent_retry_and_catalog_validation) ... ok
+test_invalid_and_rotated_credentials_rejected (test_api.BackendTests.test_invalid_and_rotated_credentials_rejected) ... ok
+test_last_administrator_cannot_be_removed (test_api.BackendTests.test_last_administrator_cannot_be_removed) ... ok
+test_live_telemetry_is_broadcast_and_storage_is_throttled (test_api.BackendTests.test_live_telemetry_is_broadcast_and_storage_is_throttled) ... ok
+test_local_client_delivers_durable_queue (test_api.BackendTests.test_local_client_delivers_durable_queue) ... ok
+test_message_delivered_to_browser_websocket_immediately (test_api.BackendTests.test_message_delivered_to_browser_websocket_immediately) ... ok
+test_notices_reach_connected_and_reconnecting_devices (test_api.BackendTests.test_notices_reach_connected_and_reconnecting_devices) ... ok
+test_one_active_device_per_miner (test_api.BackendTests.test_one_active_device_per_miner) ... ok
+test_partial_readings_satisfy_the_measurement_constraint (test_api.BackendTests.test_partial_readings_satisfy_the_measurement_constraint) ... ok
+test_renaming_a_user_keeps_their_session (test_api.BackendTests.test_renaming_a_user_keeps_their_session) ... ok
+test_review_is_internal_and_idempotent (test_api.BackendTests.test_review_is_internal_and_idempotent) ... ok
+test_revoking_account_ends_session (test_api.BackendTests.test_revoking_account_ends_session) ... ok
+test_search_ignores_accents_and_case (test_api.BackendTests.test_search_ignores_accents_and_case) ... ok
+test_status_reports_the_current_session (test_api.BackendTests.test_status_reports_the_current_session) ... ok
+test_telemetry_keeps_wearer_after_reassignment (test_api.BackendTests.test_telemetry_keeps_wearer_after_reassignment) ... ok
+test_telemetry_validation_and_presence (test_api.BackendTests.test_telemetry_validation_and_presence) ... ok
+test_unassigned_device_keeps_messages_pending (test_api.BackendTests.test_unassigned_device_keeps_messages_pending) ... ok
+test_user_validation_and_duplicates (test_api.BackendTests.test_user_validation_and_duplicates) ... ok
+test_voice_requires_an_assigned_miner (test_api.BackendTests.test_voice_requires_an_assigned_miner) ... ok
+test_voice_upload_is_validated_idempotent_and_playable (test_api.BackendTests.test_voice_upload_is_validated_idempotent_and_playable) ... ok
+test_zy_login_attempts_are_rate_limited (test_api.BackendTests.test_zy_login_attempts_are_rate_limited) ... ok
+test_zz_data_and_cookie_keys_survive_server_restart (test_api.BackendTests.test_zz_data_and_cookie_keys_survive_server_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 4.256s
+
+OK

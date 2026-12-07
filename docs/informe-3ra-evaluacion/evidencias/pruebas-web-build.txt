@@ -1,0 +1,25 @@
+npm notice run web-app@0.0.0 build
+npm notice run tsc -b && vite build
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 1979 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                      0.68 kB │ gzip:   0.40 kB
+dist/assets/ibm-plex-mono-latin-400-normal-CvHOgSBP.woff            13.14 kB
+dist/assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff            13.15 kB
+dist/assets/ibm-plex-mono-latin-600-normal-DWFSQ4vo.woff            13.20 kB
+dist/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2           14.70 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2           14.88 kB
+dist/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2           15.62 kB
+dist/assets/ibm-plex-sans-vietnamese-wdth-normal-BhOg1xFT.woff2     18.11 kB
+dist/assets/ibm-plex-sans-greek-wdth-normal-Cpo2W_k7.woff2          28.17 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-wdth-normal-B3DCApw5.woff2   36.66 kB
+dist/assets/ibm-plex-sans-cyrillic-wdth-normal-CwO2bDOr.woff2       46.01 kB
+dist/assets/ibm-plex-sans-latin-ext-wdth-normal-Cd4fXGu8.woff2      46.74 kB
+dist/assets/ibm-plex-sans-latin-wdth-normal-Dew2wRiQ.woff2          65.48 kB
+dist/assets/index-C57ERS3I.css                                      63.04 kB │ gzip:  12.07 kB
+dist/assets/index-B8qsu7ya.js                                      388.46 kB │ gzip: 116.65 kB
+
+✓ built in 236ms
+exit 0

@@ -1,0 +1,216 @@
+/*
+ * Mining System · design tokens and base elements.
+ * Every color is one of the five brand colors (README), white, or a mix of them.
+ * States use the brand too: vino = peligro, arena with tierra text = precaución, carbón = normal.
+ * Light control-room surfaces, structure by hairlines. No gradients.
+ */
+:root {
+  color-scheme:light;
+  --font-sans:'IBM Plex Sans Variable','IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  /* Brand palette (README). */
+  --sand:#dec1af;
+  --earth:#491a06;
+  --charcoal:#373946;
+  --wine:#852a3b;
+  --plum:#6c4b68;
+
+  /* Surfaces: white and sand tints. Text and hairlines: charcoal and its tints. */
+  --canvas:color-mix(in srgb,var(--sand) 16%,#fff);
+  --surface:#fff;
+  --surface-2:color-mix(in srgb,var(--sand) 9%,#fff);
+  --surface-3:color-mix(in srgb,var(--sand) 26%,#fff);
+  --ink:var(--charcoal);
+  --ink-2:color-mix(in srgb,var(--charcoal) 88%,#fff);
+  --ink-3:color-mix(in srgb,var(--charcoal) 79%,#fff);
+  --line:color-mix(in srgb,var(--charcoal) 14%,#fff);
+  --line-strong:color-mix(in srgb,var(--charcoal) 24%,#fff);
+  --control:color-mix(in srgb,var(--charcoal) 56%,#fff);
+
+  /* Navigation rail. */
+  --rail:var(--charcoal);
+  --rail-deep:color-mix(in srgb,var(--charcoal) 86%,var(--earth));
+  --rail-ink:#fff;
+  --rail-muted:color-mix(in srgb,#fff 76%,var(--charcoal));
+  --rail-line:#ffffff1f;
+  --rail-hover:#ffffff12;
+  --rail-active:#ffffff1c;
+  --rail-scrollbar:#ffffff40;
+  /* Translucent white over a dark fill: rail counts, buttons inside dark toasts. */
+  --fill-on-dark:#ffffff1f;
+
+  /* States, always with a text label or icon. Normal stays quiet so danger stands out. */
+  --ok:color-mix(in srgb,var(--charcoal) 62%,#fff);
+  --ok-line:color-mix(in srgb,var(--charcoal) 40%,#fff);
+  --warn:var(--sand);
+  --warn-ink:var(--earth);
+  --warn-bg:color-mix(in srgb,var(--sand) 36%,#fff);
+  --warn-bg-hover:color-mix(in srgb,var(--sand) 48%,#fff);
+  --warn-line:color-mix(in srgb,var(--earth) 28%,var(--sand));
+  /* Caution edges and marks that must read on white: sand deepened with earth. */
+  --warn-edge:color-mix(in srgb,var(--earth) 50%,var(--sand));
+  --danger:var(--wine);
+  --danger-ink:var(--wine);
+  --danger-bg:color-mix(in srgb,var(--wine) 9%,#fff);
+  --danger-bg-hover:color-mix(in srgb,var(--wine) 12%,#fff);
+
+  /* Data ink. */
+  --series:var(--plum);
+  --chart-grid:color-mix(in srgb,var(--charcoal) 10%,#fff);
+
+  /* Text and icons on dark or saturated fills, and other shared values. */
+  --on-fill:#fff;
+  --on-earth:color-mix(in srgb,var(--sand) 45%,#fff);
+  --rail-ink-2:color-mix(in srgb,#fff 88%,var(--charcoal));
+  --disabled-fill:color-mix(in srgb,var(--charcoal) 58%,#fff);
+  --scrim:color-mix(in srgb,var(--charcoal) 70%,transparent);
+
+  --focus:var(--ink);
+  --radius-1:2px;
+  --radius-2:4px;
+  --radius-3:6px;
+  --shadow-overlay:0 18px 44px color-mix(in srgb,var(--charcoal) 20%,transparent),0 2px 6px color-mix(in srgb,var(--charcoal) 9%,transparent);
+  --shadow-popover:0 4px 14px color-mix(in srgb,var(--charcoal) 16%,transparent);
+  --shadow-drawer:12px 0 40px color-mix(in srgb,var(--charcoal) 20%,transparent);
+  --shadow-raised:0 1px 2px color-mix(in srgb,var(--charcoal) 14%,transparent);
+  /* Hover veil over a segmented control's track, and the edge drawn around color swatches. */
+  --veil:#ffffff8c;
+  --swatch-edge:color-mix(in srgb,var(--charcoal) 12%,transparent);
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --ease-in:cubic-bezier(.4,0,1,1);
+  --duration-fast:120ms;
+  --duration-base:180ms;
+  --duration-slow:260ms;
+
+  font-family:var(--font-sans);
+  color:var(--ink);
+  background:var(--canvas);
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale
+}
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent
+}
+body {
+  margin:0;
+  min-width:320px;
+  font-size:14px;
+  line-height:1.5;
+  background:var(--canvas)
+}
+button,input,textarea {
+  font:inherit;
+  color:inherit
+}
+button {
+  cursor:pointer;
+  appearance:none;
+  background:transparent;
+  border:0;
+  touch-action:manipulation
+}
+button:disabled {
+  cursor:not-allowed;
+  opacity:1
+}
+a {
+  color:inherit
+}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {
+  outline:2px solid var(--focus);
+  outline-offset:2px
+}
+input:not([type="hidden"]) {
+  appearance:none;
+  -webkit-appearance:none;
+  width:100%;
+  height:42px;
+  border:1px solid var(--control);
+  border-radius:var(--radius-2);
+  padding:0 12px;
+  background:var(--surface);
+  box-shadow:none;
+  color:var(--ink);
+  font-size:14px;
+  transition:border-color var(--duration-fast),box-shadow var(--duration-fast)
+}
+input::placeholder {
+  color:var(--ink-3)
+}
+input:hover:not(:disabled) {
+  border-color:var(--ink-2)
+}
+input:focus {
+  border-color:var(--ink);
+  box-shadow:0 0 0 1px var(--ink)
+}
+input:focus-visible {
+  outline:none
+}
+input::-ms-reveal,input::-ms-clear,
+input::-webkit-search-cancel-button,input::-webkit-search-decoration {
+  display:none
+}
+* {
+  scrollbar-width:thin;
+  scrollbar-color:var(--line-strong) transparent
+}
+::-webkit-scrollbar { width:8px; height:8px }
+::-webkit-scrollbar-track { background:transparent }
+::-webkit-scrollbar-thumb {
+  background:var(--line-strong);
+  border:2px solid var(--surface);
+  border-radius:6px
+}
+label {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink)
+}
+label small {
+  color:var(--ink-3);
+  font-weight:400;
+  font-size:12px
+}
+h1,h2,h3,p {
+  margin:0
+}
+h1,h2,h3 {
+  color:var(--ink);
+  font-stretch:87.5%;
+  text-wrap:balance
+}
+svg {
+  flex-shrink:0
+}
+code {
+  font-size:12.5px;
+  font-family:var(--font-mono);
+  background:var(--surface-3);
+  color:var(--earth);
+  border-radius:var(--radius-1);
+  padding:1px 5px
+}
+::selection {
+  background:var(--sand);
+  color:var(--earth)
+}
+.sr-only {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap
+}
+.mono {
+  font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums
+}

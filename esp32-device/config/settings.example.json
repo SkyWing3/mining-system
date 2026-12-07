@@ -1,0 +1,40 @@
+{
+  "wifi": {"networks": []},
+  "i2c": {"sda": 8, "scl": 9, "frequency": 100000},
+  "display": {"address": "0x3C", "rotate": 0},
+  "buttons": {"up": 5, "down": 6, "enter": 7, "bounce_seconds": 0.08},
+  "connection": {
+    "url": "wss://franco-rasp4.local/ws/device",
+    "api_key": "",
+    "ca_cert": "",
+    "allow_insecure": false,
+    "heartbeat_seconds": 20,
+    "telemetry_seconds": 2
+  },
+  "sensors": {
+    "sample_seconds": 1,
+    "simulated": false,
+    "co": {"enabled": true, "pin": 4, "samples": 16, "warmup_seconds": 180, "calibration": null},
+    "mlx90614": {"enabled": true, "address": "0x5A"}
+  },
+  "alerts": {
+    "enabled": true,
+    "led": {"pin": 48, "brightness": 64},
+    "buzzer": {"pin": 18, "active_high": false},
+    "silence_seconds": 60,
+    "confirm_samples": 3,
+    "thresholds": {
+      "co_ppm": {"caution": 35, "danger": 200},
+      "ambient_c": {"caution": 32, "danger": 38},
+      "object_c": {"caution": 60, "danger": 90}
+    }
+  },
+  "voice": {
+    "enabled": true,
+    "pins": {"sck": 41, "ws": 42, "sd": 40},
+    "slot": "left",
+    "sample_rate": 16000,
+    "max_seconds": 30,
+    "max_pending": 20
+  }
+}

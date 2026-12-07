@@ -1,0 +1,36 @@
+INFORME DE LA TERCERA EVALUACIÓN — INTERNET DE LAS COSAS (UCB)
+Mining System: manilla IoT para la seguridad y la trazabilidad minera
+Grupo 1 · Franco Jhoel Parra Aguilar · Camila Nicole Rodas Miranda
+
+CONTENIDO
+  informe_tercera_evaluacion.tex   Código fuente del informe (un solo archivo).
+  informe.pdf                      Informe ya compilado, para comparar (al compilar se genera
+                                   informe_tercera_evaluacion.pdf).
+  figuras/                         Imágenes, capturas, renders y esquemático usados por el .tex.
+  fuentes/                         Fuentes Caladea, Carlito e IBM Plex Mono (y sus licencias).
+  evidencias/                      Salidas reales de las pruebas, la API y MySQL citadas en el informe.
+  maqueta/                         Modelo 3D interactivo de la manilla (se abre en un navegador).
+  .latexmkrc                       Configura latexmk para usar XeLaTeX.
+
+REQUISITOS
+  Una distribución TeX con XeLaTeX: TeX Live 2023 o posterior, MacTeX o MiKTeX.
+  No compila con pdfLaTeX: el documento usa fontspec.
+  Las fuentes ya vienen en fuentes/; no hace falta instalarlas.
+  Paquetes de LaTeX usados (incluidos en TeX Live completo; MiKTeX los instala solo):
+  fontspec, babel (spanish), microtype, xcolor, graphicx, booktabs, tabularx, longtable,
+  multirow, colortbl, makecell, enumitem, titlesec, caption, subcaption, float, needspace,
+  pdflscape, afterpage, placeins, amsmath, amssymb, siunitx, fancyhdr, tocloft, listings,
+  tikz, hyperref, bookmark y xurl.
+
+COMPILAR
+  Desde esta carpeta, con latexmk (recomendado; hace las pasadas necesarias):
+      latexmk informe_tercera_evaluacion.tex
+
+  O a mano, dos veces para que el índice y las referencias queden bien:
+      xelatex informe_tercera_evaluacion.tex
+      xelatex informe_tercera_evaluacion.tex
+
+  En Overleaf: subir el .zip como proyecto nuevo y, en Menú → Configuración,
+  elegir el compilador XeLaTeX.
+
+  Para borrar los archivos auxiliares: latexmk -c

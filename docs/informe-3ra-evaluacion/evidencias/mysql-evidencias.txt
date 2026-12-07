@@ -1,0 +1,217 @@
+== Tablas
++-----------------------+
+| tabla                 |
++-----------------------+
+| __EFMigrationsHistory |
+| Devices               |
+| Events                |
+| Messages              |
+| Notices               |
+| Readings              |
+| Users                 |
+| VoiceMessages         |
++-----------------------+
+== Conteo real
++---------------+-----+
+| t             | n   |
++---------------+-----+
+| Users         |   8 |
+| Devices       |   5 |
+| Messages      |   7 |
+| Readings      | 314 |
+| VoiceMessages |   2 |
+| Notices       |   8 |
+| Events        |  21 |
++---------------+-----+
+== Claves foráneas
++---------------+----------+------------+-----------+
+| tabla         | columna  | referencia | al_borrar |
++---------------+----------+------------+-----------+
+| Devices       | UserId   | Users      | RESTRICT  |
+| Messages      | DeviceId | Devices    | CASCADE   |
+| Notices       | DeviceId | Devices    | RESTRICT  |
+| Readings      | DeviceId | Devices    | CASCADE   |
+| VoiceMessages | DeviceId | Devices    | RESTRICT  |
++---------------+----------+------------+-----------+
+== Índices
++---------------+-------------------------------------------+--------------------------+-------+
+| tabla         | indice                                    | columnas                 | unico |
++---------------+-------------------------------------------+--------------------------+-------+
+| Devices       | IX_Devices_KeyHash                        | KeyHash                  | sí    |
+| Devices       | IX_Devices_Name                           | Name                     | sí    |
+| Devices       | IX_Devices_UserId                         | UserId                   | no    |
+| Devices       | PRIMARY                                   | Id                       | sí    |
+| Events        | PRIMARY                                   | Id                       | sí    |
+| Messages      | IX_Messages_DeviceId_ClientMessageId      | DeviceId,ClientMessageId | sí    |
+| Messages      | IX_Messages_ReceivedAt                    | ReceivedAt               | no    |
+| Messages      | PRIMARY                                   | Id                       | sí    |
+| Notices       | IX_Notices_DeviceId_ReadAt                | DeviceId,ReadAt          | no    |
+| Notices       | IX_Notices_ExpiresAt                      | ExpiresAt                | no    |
+| Notices       | PRIMARY                                   | Id                       | sí    |
+| Readings      | IX_Readings_DeviceId_ReceivedAt           | DeviceId,ReceivedAt      | no    |
+| Readings      | IX_Readings_MinerName_ReceivedAt          | MinerName,ReceivedAt     | no    |
+| Readings      | PRIMARY                                   | Id                       | sí    |
+| Users         | IX_Users_Email                            | Email                    | sí    |
+| Users         | PRIMARY                                   | Id                       | sí    |
+| VoiceMessages | IX_VoiceMessages_DeviceId_ClientMessageId | DeviceId,ClientMessageId | sí    |
+| VoiceMessages | IX_VoiceMessages_ReceivedAt               | ReceivedAt               | no    |
+| VoiceMessages | PRIMARY                                   | Id                       | sí    |
++---------------+-------------------------------------------+--------------------------+-------+
+== CHECK
++---------------+----------------------------------+
+| tabla         | restriccion                      |
++---------------+----------------------------------+
+| Devices       | CK_Devices_KeyHash               |
+| Devices       | CK_Devices_Name                  |
+| Devices       | CK_Devices_Zone                  |
+| Messages      | CK_Messages_ClientMessageId      |
+| Messages      | CK_Messages_Review               |
+| Notices       | CK_Notices_Code                  |
+| Notices       | CK_Notices_Expiry                |
+| Notices       | CK_Notices_ReadAfterDelivery     |
+| Readings      | CK_Readings_Battery              |
+| Readings      | CK_Readings_Gas                  |
+| Readings      | CK_Readings_GasVoltage           |
+| Readings      | CK_Readings_Level                |
+| Readings      | CK_Readings_Measurement          |
+| Readings      | CK_Readings_ObjectTemperature    |
+| Readings      | CK_Readings_Temperature          |
+| Users         | CK_Users_Email                   |
+| Users         | CK_Users_Name                    |
+| Users         | CK_Users_Role                    |
+| VoiceMessages | CK_VoiceMessages_ClientMessageId |
+| VoiceMessages | CK_VoiceMessages_Duration        |
+| VoiceMessages | CK_VoiceMessages_Review          |
+| VoiceMessages | CK_VoiceMessages_Size            |
++---------------+----------------------------------+
+== Triggers
++---------------+-----------------------------+---------+--------+
+| tabla         | disparador                  | momento | evento |
++---------------+-----------------------------+---------+--------+
+| Devices       | TR_Devices_NoDelete         | BEFORE  | DELETE |
+| Events        | TR_Events_NoDelete          | BEFORE  | DELETE |
+| Events        | TR_Events_NoUpdate          | BEFORE  | UPDATE |
+| Messages      | TR_Messages_NoDelete        | BEFORE  | DELETE |
+| Messages      | TR_Messages_ReviewOnly      | BEFORE  | UPDATE |
+| Notices       | TR_Notices_NoDelete         | BEFORE  | DELETE |
+| Notices       | TR_Notices_StatusOnly       | BEFORE  | UPDATE |
+| Readings      | TR_Readings_NoDelete        | BEFORE  | DELETE |
+| Readings      | TR_Readings_NoUpdate        | BEFORE  | UPDATE |
+| Users         | TR_Users_NoDelete           | BEFORE  | DELETE |
+| VoiceMessages | TR_VoiceMessages_NoDelete   | BEFORE  | DELETE |
+| VoiceMessages | TR_VoiceMessages_ReviewOnly | BEFORE  | UPDATE |
++---------------+-----------------------------+---------+--------+
+== Migraciones
++--------------------------------------------+----------------+
+| MigrationId                                | ProductVersion |
++--------------------------------------------+----------------+
+| 20261015012345_InitialMySql                | 10.0.10        |
+| 20261015032906_AddTelemetryTraceability    | 10.0.10        |
+| 20261015040229_AddDatabaseSecurityPolicies | 10.0.10        |
+| 20261015194759_LiveTelemetryVoiceNotices   | 10.0.10        |
++--------------------------------------------+----------------+
+== Hash de contraseña (solo prefijo)
++--------------+------------+--------------+-------+
+| Name         | Role       | prefijo_hash | largo |
++--------------+------------+--------------+-------+
+| Franco Parra | Admin      | AQAAAAIAAYag |    84 |
+| Camila Rodas | Supervisor | AQAAAAIAAYag |    84 |
++--------------+------------+--------------+-------+
+== Hash de credencial (solo prefijo)
++------------+------------+-------+
+| Name       | prefijo    | largo |
++------------+------------+-------+
+| Manilla 01 | 256fb0cd86 |    64 |
+| Manilla 02 | 26e9679ce2 |    64 |
++------------+------------+-------+
+== Lecturas por manilla
++------------+---------------+----------+---------+------------+-----------------+-----------------+
+| DeviceName | MinerName     | lecturas | peligro | precaucion | desde_utc       | hasta_utc       |
++------------+---------------+----------+---------+------------+-----------------+-----------------+
+| Manilla 01 | Javier Mamani |       82 |      52 |         14 | 13:56:05.613322 | 14:09:29.977624 |
+| Manilla 02 | Rosa Quispe   |       84 |       0 |         64 | 13:56:05.613347 | 14:09:27.971816 |
+| Manilla 03 | Luis Condori  |       81 |       0 |          0 | 13:56:05.613283 | 14:09:27.971816 |
+| Manilla 04 | Marco Choque  |       67 |       0 |          0 | 13:56:05.613358 | 14:09:27.971810 |
++------------+---------------+----------+---------+------------+-----------------+-----------------+
+== Mensajes
++----+----------+------------+------------+---------------+-----------------+-----------------+----------+--------------+
+| Id | Code     | Detail     | DeviceName | MinerName     | enviado_utc     | recibido_utc    | espera_s | ReviewedBy   |
++----+----------+------------+------------+---------------+-----------------+-----------------+----------+--------------+
+|  1 | OK       | NULL       | Manilla 04 | Marco Choque  | 13:56:25.580000 | 13:56:25.707912 |        0 | NULL         |
+|  2 | SUPPLIES | NULL       | Manilla 02 | Rosa Quispe   | 13:57:05.581000 | 13:57:05.866656 |        0 | NULL         |
+|  3 | INJURY   | NULL       | Manilla 03 | Luis Condori  | 13:57:55.581000 | 13:57:55.994043 |        0 | Camila Rodas |
+|  4 | CO_ALARM | CO 202 ppm | Manilla 01 | Javier Mamani | 14:00:58.502000 | 14:01:00.511578 |        2 | NULL         |
+|  5 | EVACUATE | NULL       | Manilla 01 | Javier Mamani | 14:01:23.503000 | 14:01:24.594950 |        1 | Franco Parra |
+|  6 | HELP     | NULL       | Manilla 04 | Marco Choque  | 14:03:16.850000 | 14:04:46.915682 |       90 | NULL         |
+|  7 | OK       | NULL       | Manilla 05 | Ana Huanca    | 14:08:38.833986 | 14:08:38.838994 |        0 | NULL         |
++----+----------+------------+------------+---------------+-----------------+-----------------+----------+--------------+
+== Avisos
++----+-------------+------------+-----------------+-----------------+-----------------+--------------+
+| Id | Code        | DeviceName | creado_utc      | entregado_utc   | leido_utc       | CreatedBy    |
++----+-------------+------------+-----------------+-----------------+-----------------+--------------+
+|  1 | SHELTER     | Manilla 02 | 14:00:05.594348 | 14:00:06.346123 | 14:00:36.434352 | Camila Rodas |
+|  2 | EVACUATE    | Manilla 01 | 14:02:00.586651 | 14:02:00.736131 | 14:02:12.780676 | Franco Parra |
+|  3 | REPORT      | Manilla 01 | 14:03:35.587489 | 14:03:36.960690 | 14:03:48.982698 | Camila Rodas |
+|  4 | REPORT      | Manilla 02 | 14:03:35.587489 | 14:03:36.960693 | NULL            | Camila Rodas |
+|  5 | REPORT      | Manilla 03 | 14:03:35.587489 | 14:03:36.960694 | 14:03:56.994916 | Camila Rodas |
+|  6 | REPORT      | Manilla 04 | 14:03:35.587489 | 14:04:46.926652 | 14:05:03.032129 | Camila Rodas |
+|  7 | REPORT      | Manilla 05 | 14:03:35.587489 | NULL            | NULL            | Camila Rodas |
+|  8 | HELP_COMING | Manilla 04 | 14:05:25.598657 | 14:05:27.113312 | NULL            | Camila Rodas |
++----+-------------+------------+-----------------+-----------------+-----------------+--------------+
+== Voz
++----+------------+---------------+------------+------------+-----------+----------------------------------------------+--------------+
+| Id | DeviceName | MinerName     | DurationMs | SampleRate | SizeBytes | StoragePath                                  | ReviewedBy   |
++----+------------+---------------+------------+------------+-----------+----------------------------------------------+--------------+
+|  1 | Manilla 02 | Rosa Quispe   |       7404 |      16000 |    241030 | 2026/11/19a34ab3dc1e46b3b8d6faf744014406.wav | Camila Rodas |
+|  2 | Manilla 01 | Javier Mamani |       6126 |      16000 |    200158 | 2026/11/6510a0e1f049492da49e34dbcfb0720a.wav | NULL         |
++----+------------+---------------+------------+------------+-----------+----------------------------------------------+--------------+
+== Permisos de la cuenta de la API
+Grants for mining@127.0.0.1
+GRANT USAGE ON *.* TO `mining`@`127.0.0.1`
+GRANT ALL PRIVILEGES ON `mining_system`.* TO `mining`@`127.0.0.1`
+== Políticas probadas con la cuenta de la API (mining)
+-- DELETE FROM Readings
+ERROR 1644 (45000) at line 1: Las lecturas solo admiten inserciones.
+-- UPDATE Readings
+ERROR 1644 (45000) at line 1: Las lecturas solo admiten inserciones.
+-- DELETE FROM Messages
+ERROR 1644 (45000) at line 1: Los mensajes no se eliminan.
+-- UPDATE Messages (cambiar el código)
+ERROR 1644 (45000) at line 1: Un mensaje solo admite registrar su revisión, y una sola vez.
+-- UPDATE Messages (segunda revisión)
+ERROR 1644 (45000) at line 1: Un mensaje solo admite registrar su revisión, y una sola vez.
+-- DELETE FROM Users
+ERROR 1644 (45000) at line 1: Las cuentas se desactivan; no se eliminan.
+-- DELETE FROM Events
+ERROR 1644 (45000) at line 1: La auditoría solo admite inserciones.
+-- INSERT Readings con nivel inválido
+ERROR 3819 (HY000) at line 1: Check constraint 'CK_Readings_Level' is violated.
+-- INSERT Readings sin mediciones
+ERROR 3819 (HY000) at line 1: Check constraint 'CK_Readings_Measurement' is violated.
+-- INSERT Users con rol inválido
+ERROR 3819 (HY000) at line 1: Check constraint 'CK_Users_Role' is violated.
+-- Acceso a otra base
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'mining'@'localhost' for table 'user'
+== Cuenta de análisis (infra/mysql/analyst-account.sql)
+-- SELECT de lecturas
++---------------+-----------------+------------+----------+
+| MinerName     | co_promedio_ppm | co_max_ppm | lecturas |
++---------------+-----------------+------------+----------+
+| Javier Mamani |           171.4 |        248 |       82 |
+| Rosa Quispe   |            24.3 |         27 |       84 |
+| Marco Choque  |             7.2 |          9 |       67 |
++---------------+-----------------+------------+----------+
+-- SELECT de columnas permitidas de Users
++--------------+------------+--------+
+| Name         | Role       | Active |
++--------------+------------+--------+
+| Ana Huanca   | Miner      |      1 |
+| Camila Rodas | Supervisor |      1 |
+| Franco Parra | Admin      |      1 |
++--------------+------------+--------+
+-- SELECT Email
+ERROR 1143 (42000) at line 1: SELECT command denied to user 'mining_analyst'@'localhost' for column 'Email' in table 'users'
+-- SELECT KeyHash
+ERROR 1143 (42000) at line 1: SELECT command denied to user 'mining_analyst'@'localhost' for column 'KeyHash' in table 'devices'
+-- DELETE
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'mining_analyst'@'localhost' for table 'readings'

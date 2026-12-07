@@ -1,0 +1,130 @@
+********************************************************************************
+Obsolete PIO Core v6.1.19 is used (previous was 6.2.0)
+Please remove multiple PIO Cores from a system:
+https://docs.platformio.org/en/latest/core/installation/troubleshooting.html
+********************************************************************************
+Verbosity level can be increased via `-v, -vv, or -vvv` option
+Collected 7 tests
+
+Processing test_link in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_link/test_main.cpp:262: test_handshake_reports_identity_and_synchronizes_clock	[PASSED]
+test/test_link/test_main.cpp:263: test_delivers_queue_in_order_one_at_a_time	[PASSED]
+test/test_link/test_main.cpp:264: test_mismatched_ack_keeps_message_in_outbox	[PASSED]
+test/test_link/test_main.cpp:265: test_invalid_frame_is_rejected_and_unassigned_is_kept	[PASSED]
+test/test_link/test_main.cpp:266: test_live_telemetry_is_sent_periodically	[PASSED]
+test/test_link/test_main.cpp:267: test_pushed_notice_is_shown_and_confirmed	[PASSED]
+test/test_link/test_main.cpp:268: test_timeouts_and_errors_drop_the_session	[PASSED]
+----------------- native:test_link [PASSED] Took 0.86 seconds -----------------
+
+Processing test_app in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_app/test_main.cpp:216: test_danger_sends_one_automatic_alarm_per_transition	[PASSED]
+test/test_app/test_main.cpp:217: test_message_from_menu_is_queued	[PASSED]
+test/test_app/test_main.cpp:218: test_notice_is_confirmed_durably	[PASSED]
+test/test_app/test_main.cpp:219: test_voice_flow_records_queues_and_confirms_upload	[PASSED]
+test/test_app/test_main.cpp:220: test_recording_stops_at_the_limit_and_can_be_discarded	[PASSED]
+test/test_app/test_main.cpp:221: test_full_voice_queue_blocks_new_recordings	[PASSED]
+test/test_app/test_main.cpp:222: test_unconfigured_device_never_claims_delivery	[PASSED]
+test/test_app/test_main.cpp:223: test_link_events_drive_the_led	[PASSED]
+------------------ native:test_app [PASSED] Took 0.51 seconds ------------------
+
+Processing test_sensors in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_sensors/test_main.cpp:249: test_mlx90614_pec_matches_the_datasheet_example	[PASSED]
+test/test_sensors/test_main.cpp:250: test_mlx90614_celsius_error_flag_and_pec	[PASSED]
+test/test_sensors/test_main.cpp:251: test_co_requires_warmup_and_calibration_for_ppm	[PASSED]
+test/test_sensors/test_main.cpp:252: test_hardware_source_isolates_each_sensor_failure	[PASSED]
+test/test_sensors/test_main.cpp:253: test_simulated_source_is_marked_and_can_spike	[PASSED]
+test/test_sensors/test_main.cpp:254: test_telemetry_drops_out_of_range_values_and_keeps_level	[PASSED]
+test/test_sensors/test_main.cpp:255: test_hub_publishes_and_expires_stale_samples	[PASSED]
+test/test_sensors/test_main.cpp:256: test_calibration_by_two_points	[PASSED]
+test/test_sensors/test_main.cpp:257: test_provisional_estimate_from_the_datasheet	[PASSED]
+test/test_sensors/test_main.cpp:258: test_wav_header_is_mono_16_bit_pcm	[PASSED]
+test/test_sensors/test_main.cpp:259: test_normalization_raises_quiet_audio_without_clipping	[PASSED]
+test/test_sensors/test_main.cpp:260: test_microphone_conversion_removes_dc_offset	[PASSED]
+test/test_sensors/test_main.cpp:261: test_iso_time_round_trip	[PASSED]
+test/test_sensors/test_main.cpp:262: test_wall_clock_resolves_stamps_of_the_same_boot	[PASSED]
+---------------- native:test_sensors [PASSED] Took 0.50 seconds ----------------
+
+Processing test_settings in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_settings/test_main.cpp:144: test_default_config_loads	[PASSED]
+test/test_settings/test_main.cpp:145: test_minimal_config_uses_defaults	[PASSED]
+test/test_settings/test_main.cpp:146: test_configured_link_requires_wifi	[PASSED]
+test/test_settings/test_main.cpp:147: test_duplicate_and_reserved_pins_rejected	[PASSED]
+test/test_settings/test_main.cpp:148: test_invalid_values_rejected	[PASSED]
+test/test_settings/test_main.cpp:149: test_merge_keeps_other_keys_and_null_clears	[PASSED]
+test/test_settings/test_main.cpp:150: test_masked_secrets_are_hidden_and_never_written_back	[PASSED]
+test/test_settings/test_main.cpp:151: test_central_url	[PASSED]
+--------------- native:test_settings [PASSED] Took 0.51 seconds ---------------
+
+Processing test_interface in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_interface/test_main.cpp:231: test_wrap_and_scroll_keep_selection_visible	[PASSED]
+test/test_interface/test_main.cpp:232: test_every_page_returns_to_same_selection	[PASSED]
+test/test_interface/test_main.cpp:233: test_selection_does_not_send_until_confirmed	[PASSED]
+test/test_interface/test_main.cpp:234: test_cancel_never_sends	[PASSED]
+test/test_interface/test_main.cpp:235: test_every_code_can_be_selected_and_returned	[PASSED]
+test/test_interface/test_main.cpp:236: test_failure_never_claims_delivery	[PASSED]
+test/test_interface/test_main.cpp:237: test_voice_page_flow	[PASSED]
+test/test_interface/test_main.cpp:238: test_frames_change_on_navigation	[PASSED]
+test/test_interface/test_main.cpp:239: test_live_readings_change_the_frames	[PASSED]
+test/test_interface/test_main.cpp:240: test_notice_and_alarm_overlays_take_priority	[PASSED]
+test/test_interface/test_main.cpp:241: test_identity_and_link_state	[PASSED]
+test/test_interface/test_main.cpp:242: test_oled_text_keeps_latin1_and_drops_the_rest	[PASSED]
+--------------- native:test_interface [PASSED] Took 0.49 seconds ---------------
+
+Processing test_alerts in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_alerts/test_main.cpp:170: test_classify_uses_hysteresis	[PASSED]
+test/test_alerts/test_main.cpp:171: test_level_changes_only_after_consecutive_samples	[PASSED]
+test/test_alerts/test_main.cpp:172: test_heat_group_combines_ambient_and_object	[PASSED]
+test/test_alerts/test_main.cpp:173: test_led_follows_link_and_level	[PASSED]
+test/test_alerts/test_main.cpp:174: test_danger_alarm_can_be_silenced_and_resumes	[PASSED]
+test/test_alerts/test_main.cpp:175: test_notice_double_vibration_and_blue_blink	[PASSED]
+test/test_alerts/test_main.cpp:176: test_button_feedback_and_unmonitored_link	[PASSED]
+test/test_alerts/test_main.cpp:177: test_pattern_timing	[PASSED]
+test/test_alerts/test_main.cpp:178: test_pattern_outputs_drive_levels	[PASSED]
+---------------- native:test_alerts [PASSED] Took 0.49 seconds ----------------
+
+Processing test_queues in native environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_queues/test_main.cpp:222: test_outbox_survives_restart_and_only_removes_acknowledged_entry	[PASSED]
+test/test_queues/test_main.cpp:223: test_catalog_and_detail_rules	[PASSED]
+test/test_queues/test_main.cpp:224: test_notice_confirmations_can_skip_blocked_messages	[PASSED]
+test/test_queues/test_main.cpp:225: test_rejected_entries_are_logged_and_removed	[PASSED]
+test/test_queues/test_main.cpp:226: test_failed_storage_and_capacity_never_leave_partial_entries	[PASSED]
+test/test_queues/test_main.cpp:227: test_corrupt_and_temporary_files_are_cleaned_on_load	[PASSED]
+test/test_queues/test_main.cpp:228: test_unsynchronized_messages_are_dated_when_sent	[PASSED]
+test/test_queues/test_main.cpp:229: test_voice_queue_limit_restart_and_cleanup	[PASSED]
+test/test_queues/test_main.cpp:230: test_voice_enqueue_failure_keeps_the_recording	[PASSED]
+test/test_queues/test_main.cpp:231: test_queue_names	[PASSED]
+---------------- native:test_queues [PASSED] Took 0.49 seconds ----------------
+
+=================================== SUMMARY ===================================
+Environment    Test            Status    Duration
+-------------  --------------  --------  ------------
+native         test_link       PASSED    00:00:00.861
+native         test_app        PASSED    00:00:00.508
+native         test_sensors    PASSED    00:00:00.497
+native         test_settings   PASSED    00:00:00.507
+native         test_interface  PASSED    00:00:00.495
+native         test_alerts     PASSED    00:00:00.492
+native         test_queues     PASSED    00:00:00.493
+================= 68 test cases: 68 succeeded in 00:00:03.853 =================
+exit 0

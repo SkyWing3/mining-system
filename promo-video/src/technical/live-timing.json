@@ -1,0 +1,8 @@
+{
+  "focus": 96,
+  "thresholds": 399,
+  "normal": 528,
+  "caution": 651,
+  "danger": 814,
+  "gas": 933
+}

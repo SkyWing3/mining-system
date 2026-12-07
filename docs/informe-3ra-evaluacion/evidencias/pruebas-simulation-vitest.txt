@@ -1,0 +1,12 @@
+npm notice run mining-digital-twin@0.1.0 npx
+npm notice run 'vitest' run
+
+ RUN  v5.1.1 /Users/franco/Documents/UCB/Internet de las Cosas/mining-system/simulation
+
+
+ Test Files  12 passed (12)
+      Tests  106 passed (106)
+   Start at  09:57:03
+   Duration  16.37s (tests 82%, import 16%, transform 1%)
+
+exit 0
