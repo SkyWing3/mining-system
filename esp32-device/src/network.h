@@ -1,4 +1,4 @@
-// Wi-Fi, WebSocket con la central y subida HTTP de la voz.
+// Wi-Fi, WebSocket con la central (wss://) y subida HTTPS de la voz.
 #pragma once
 
 #include <IPAddress.h>
@@ -25,7 +25,18 @@ bool wifiConnected();
 // IP literal, name.local by mDNS, or regular DNS.
 bool resolveHost(const std::string& host, IPAddress& address);
 
+// WebSocket que además informa por qué falló el último intento de conexión (TLS incluido).
+class CentralSocket : public WebSocketsClient {
+public:
+    // true una vez por intento fallido, con el código de error de TLS o del socket.
+    bool takeFailure(int& code);
+
+private:
+    unsigned long seenFailure_ = 0;
+};
+
 // Tarea que mantiene el WebSocket y le entrega las tramas a LinkSession.
+// Con wss:// verifica el certificado de la central con connection.ca_cert y su nombre.
 // Reintenta con espera creciente de 1 a 20 s, como el cliente en Python.
 class LinkTask {
 public:
@@ -49,7 +60,7 @@ private:
     const mining::Settings& settings_;
     mining::CentralUrl url_;
     std::string headers_;
-    WebSocketsClient socket_;
+    CentralSocket socket_;
     mining::LinkSession session_;
     TaskHandle_t task_ = nullptr;
     State state_ = State::Idle;

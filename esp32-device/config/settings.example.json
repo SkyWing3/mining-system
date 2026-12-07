@@ -4,8 +4,10 @@
   "display": {"address": "0x3C", "rotate": 0},
   "buttons": {"up": 5, "down": 6, "enter": 7, "bounce_seconds": 0.08},
   "connection": {
-    "url": "ws://franco-rasp4.local/ws/device",
+    "url": "wss://franco-rasp4.local/ws/device",
     "api_key": "",
+    "ca_cert": "",
+    "allow_insecure": false,
     "heartbeat_seconds": 20,
     "telemetry_seconds": 2
   },

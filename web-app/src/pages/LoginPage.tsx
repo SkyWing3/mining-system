@@ -59,7 +59,8 @@ export default function LoginPage({ setup, authenticated }: { setup: boolean; au
               minLength={setup ? 10 : undefined}
               maxLength={128}
               required
-              placeholder={setup ? 'Al menos 10 caracteres' : 'Ingresa tu contraseña'}
+              data-password-policy={setup ? '' : undefined}
+              placeholder={setup ? 'Al menos 10 caracteres, con letras y números' : 'Ingresa tu contraseña'}
             />
             {error && <div className="form-error" role="alert"><AlertCircle size={17} />{error}</div>}
             <button className="button primary login-submit" disabled={busy}>

@@ -184,6 +184,14 @@
 .device-status.offline,.account-status:not(.active) {
   color:var(--ink-2)
 }
+.account-status.locked {
+  color:var(--danger-ink);
+  white-space:normal
+}
+.account-status.locked>span {
+  background:var(--danger);
+  border-color:var(--danger)
+}
 .device-status.disabled {
   color:var(--ink-3)
 }
@@ -1816,6 +1824,12 @@ tbody tr:hover {
   display:flex;
   align-items:center;
   gap:2px
+}
+.user-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px
 }
 
 /* ── Activity log ────────────────────────────────────────── */

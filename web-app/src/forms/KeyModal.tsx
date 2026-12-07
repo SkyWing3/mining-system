@@ -19,7 +19,7 @@ export function KeyModal({ apiKey, close }: { apiKey: string; close: () => void 
     <Modal title="Credencial de la manilla" subtitle="Se muestra una sola vez. Guárdala en la configuración del dispositivo." close={close}>
       <div className="key-content">
         <span className="key-icon" aria-hidden="true"><KeyRound size={22} /></span>
-        <p>Escríbela en la consola serie de la manilla (115 200 baudios) con <code>{'config set {"connection":{"api_key":"…"}}'}</code>.</p>
+        <p>Cárgala en la manilla junto con el certificado de la central: <code>tools/configure.py --ca secrets/tls/ca.crt --ask-api-key</code> la pide sin mostrarla. Solo viaja cifrada, por <code>wss://</code>.</p>
         <pre className="api-key" tabIndex={0}>{apiKey}</pre>
         <button className="button secondary" onClick={() => void copy()}>
           {copied ? <Check size={16} /> : <Copy size={16} />}

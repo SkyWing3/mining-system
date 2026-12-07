@@ -21,6 +21,12 @@ public sealed class MiningOptions
     [Range(3, 1000)]
     public int LoginAttemptsPerMinute { get; set; } = 12;
 
+    // Rejects plain HTTP (except /health): browsers and devices must arrive over TLS through the proxy.
+    public bool RequireHttps { get; set; }
+
+    [Required]
+    public SecurityOptions Security { get; set; } = new();
+
     [Required]
     public TelemetryOptions Telemetry { get; set; } = new();
 
@@ -31,6 +37,24 @@ public sealed class MiningOptions
     public NoticeOptions Notices { get; set; } = new();
 
     public string[] EffectiveOrigins => AllowedOrigins.Length > 0 ? AllowedOrigins : DevelopmentOrigins;
+}
+
+public sealed class SecurityOptions
+{
+    // Consecutive wrong passwords that lock an account, and for how long.
+    [Range(3, 20)]
+    public int MaxFailedLogins { get; set; } = 5;
+
+    [Range(1, 1440)]
+    public int LockoutMinutes { get; set; } = 15;
+
+    // WebSocket handshakes on /ws/device per IP and minute (each one checks the credential).
+    [Range(5, 600)]
+    public int DeviceConnectionsPerMinute { get; set; } = 30;
+
+    // Frames a device may send per second on its socket; a flood closes the connection.
+    [Range(5, 500)]
+    public int DeviceFramesPerSecond { get; set; } = 30;
 }
 
 public sealed class TelemetryOptions

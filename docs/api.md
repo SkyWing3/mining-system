@@ -9,24 +9,31 @@ La central expone cuatro canales:
 | HTTP de dispositivo (credencial de manilla) | `POST /api/device/voice` | Subida de mensajes de voz. |
 | SignalR sobre WebSocket (cookie de operador) | `/hubs/mining` | Eventos en vivo hacia la web. |
 
+Con `Mining:RequireHttps` (activado en Docker) todos viajan cifrados: la API, los hubs, `/ws/device` y la voz sin TLS responden 403, y las páginas se redirigen a HTTPS. `/health` queda abierto para las comprobaciones de salud. Las respuestas llevan cabeceras de seguridad (CSP, HSTS en HTTPS, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, COOP/CORP) y la API además `Cache-Control: no-store`. Detalle en [seguridad.md](seguridad.md).
+
 ## Autenticación de operadores
 
 Login por cookie `mining.session`, HttpOnly, SameSite Strict, duración de ocho horas. En HTTPS la cookie es Secure. No se guarda un token en localStorage. Todos los endpoints `/api` salvo `auth/status`, `auth/setup`, `auth/login` y `device/voice` requieren autenticación. Los cuerpos son JSON. Las mutaciones con cookie requieren `X-Mining-Client: web` y un origen autorizado si el navegador lo envía; la subida de voz se autentica con `X-Device-Key` y no usa cookies.
 
-El login y la configuración inicial tienen un límite por IP por minuto (`Mining:LoginAttemptsPerMinute`, 12 por defecto). Las fechas se entregan en UTC con `Z`; el cliente muestra America/La_Paz. El contador de mensajes de hoy también usa la jornada de Bolivia. Los errores devuelven `{ "message": "..." }` con el código HTTP correspondiente (400, 401, 403, 404, 409, 413, 415, 429).
+El login y la configuración inicial tienen un límite por IP por minuto (`Mining:LoginAttemptsPerMinute`, 12 por defecto). Además, cada cuenta se bloquea tras 5 contraseñas incorrectas seguidas durante 15 minutos (`Mining:Security:MaxFailedLogins` y `LockoutMinutes`); mientras tanto el login responde 423 aunque la contraseña sea correcta, y un administrador puede desbloquearla antes. Los inicios y cierres de sesión, los bloqueos y los desbloqueos quedan en el registro de actividad con la IP de origen.
+
+Las contraseñas nuevas (configuración inicial, usuarios y cambio de contraseña) deben tener entre 10 y 128 caracteres, combinar letras y números, no ser una contraseña común ni contener el correo o el nombre del usuario. El cambio de contraseña rechaza repetir la actual.
+
+Las fechas se entregan en UTC con `Z`; el cliente muestra America/La_Paz. El contador de mensajes de hoy también usa la jornada de Bolivia. Los errores devuelven `{ "message": "..." }` con el código HTTP correspondiente (400, 401, 403, 404, 409, 413, 415, 423, 429).
 
 | Método | Ruta | Acceso / resultado |
 | --- | --- | --- |
 | GET | `/health` | Público; estado del proceso. |
 | GET | `/api/auth/status` | Público; `{ setupRequired }`. |
 | POST | `/api/auth/setup` | Solo mientras no haya usuarios; `{ name, email, password }`; crea Admin y abre sesión. |
-| POST | `/api/auth/login` | `{ email, password }`; devuelve el perfil y una cookie. |
+| POST | `/api/auth/login` | `{ email, password }`; devuelve el perfil y una cookie. 423 si la cuenta está bloqueada por intentos fallidos. |
 | GET | `/api/auth/me` | Perfil actual, sin hashes. |
 | POST | `/api/auth/logout` | Cierra sesión e invalida conexiones previas del usuario. |
 | POST | `/api/auth/password` | `{ currentPassword, newPassword }`; renueva la sesión actual. |
-| GET | `/api/users` | Admin; usuarios. |
+| GET | `/api/users` | Admin; usuarios, con `lockedUntil` si la cuenta está bloqueada. |
 | POST | `/api/users` | Admin; `{ name, email, role, active, password }`. |
-| PUT | `/api/users/{id}` | Admin; mismos campos; `password: null` conserva la actual. |
+| PUT | `/api/users/{id}` | Admin; mismos campos; `password: null` conserva la actual. Una contraseña nueva también desbloquea la cuenta. |
+| POST | `/api/users/{id}/unlock` | Admin; quita el bloqueo por intentos fallidos. |
 | GET | `/api/devices/miners` | Admin/Supervisor; mineros activos para asignaciones. |
 | GET | `/api/devices` | Admin/Supervisor; dispositivos con presencia y última lectura (incluida la última lectura en vivo). |
 | POST | `/api/devices` | `{ name, zone, userId, active }`; `{ device, apiKey }`, credencial solo una vez. |
@@ -83,7 +90,7 @@ El mensaje conserva el nombre del portador y la zona asignados al recibirlo; rea
 
 ## Manilla ↔ central: WebSocket nativo
 
-Conectar a `ws://CENTRAL:5080/ws/device` o `wss://DOMINIO/ws/device` y enviar la cabecera `X-Device-Key` con la credencial de la manilla. No poner credenciales en la URL. El servidor verifica el hash al conectar y en cada trama; una credencial revocada o una manilla deshabilitada cierra el socket en el momento (código 1008). Cada manilla mantiene un solo socket: una conexión nueva reemplaza a la anterior.
+Conectar a `wss://franco-rasp4.local/ws/device` (TLS, verificando el certificado con la autoridad de la central) y enviar la cabecera `X-Device-Key` con la credencial de la manilla. `ws://` sin cifrar solo funciona en una instalación local sin `Mining:RequireHttps` (por ejemplo `ws://localhost:5080/ws/device` en desarrollo). No poner credenciales en la URL. Cada IP puede abrir 30 sockets por minuto (`Mining:Security:DeviceConnectionsPerMinute`) y cada socket enviar en promedio 30 tramas por segundo con ráfagas de hasta 4 s (`DeviceFramesPerSecond`); más tramas cierran el socket con 1008. El servidor verifica el hash al conectar y en cada trama; una credencial revocada o una manilla deshabilitada cierra el socket en el momento (código 1008). Cada manilla mantiene un solo socket: una conexión nueva reemplaza a la anterior.
 
 El socket transporta JSON de texto de hasta 8 KB. Cierra después de 75 segundos sin una trama. La manilla mantiene **una solicitud en vuelo**: envía una trama y espera su `ack` o `error`. La central también puede enviar, en cualquier momento, tramas `notice`; el cliente las separa de las respuestas por su `type`.
 

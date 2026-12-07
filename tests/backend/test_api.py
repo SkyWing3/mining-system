@@ -34,6 +34,7 @@ from mysql_test_db import create as create_database, drop as drop_database, sql 
 BASE = 'http://127.0.0.1:5081'
 WS = 'ws://127.0.0.1:5081'
 PASSWORD = 'Integration-Test-2026!'
+LOGIN_LIMIT = 40
 
 
 class Api:
@@ -70,7 +71,9 @@ class Api:
 class BackendTests(unittest.TestCase):
     @classmethod
     def start_server(cls):
-        env = {**os.environ, 'Mining__DataDirectory': cls.folder.name, 'Mining__ConnectionString': cls.database['connectionString'], 'Logging__LogLevel__Default': 'Warning', 'ASPNETCORE_ENVIRONMENT': 'Development'}
+        env = {**os.environ, 'Mining__DataDirectory': cls.folder.name, 'Mining__ConnectionString': cls.database['connectionString'], 'Logging__LogLevel__Default': 'Warning', 'ASPNETCORE_ENVIRONMENT': 'Development',
+               # Every test runs from 127.0.0.1: room for all their logins and device sockets within a minute.
+               'Mining__LoginAttemptsPerMinute': str(LOGIN_LIMIT), 'Mining__Security__DeviceConnectionsPerMinute': '600'}
         cls.server = subprocess.Popen(['dotnet', str(ROOT / 'backend/bin/Debug/net10.0/backend.dll'), '--urls', BASE, '--contentRoot', str(ROOT / 'backend')], env=env, stdout=cls.logs, stderr=cls.logs)
         for _ in range(80):
             try:
@@ -586,9 +589,47 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(before['messagesToday'], after['messagesToday'])
         self.assertEqual(before['activeMiners'], after['activeMiners'])
 
+    def test_zx_account_locks_after_failed_logins_until_unlocked(self):
+        user = self.create_user('Supervisor')
+        client = Api()
+        statuses = [client.call('/auth/login', 'POST', {'email': user['email'], 'password': 'wrong-password-1'})[0] for _ in range(5)]
+        self.assertEqual(statuses, [401, 401, 401, 401, 423])
+        # While locked, even the right password is refused.
+        status, body = client.call('/auth/login', 'POST', {'email': user['email'], 'password': PASSWORD})
+        self.assertEqual(status, 423)
+        self.assertIn('bloqueada', body['message'])
+        _, users = self.admin.call('/users')
+        self.assertIsNotNone(next(item for item in users if item['id'] == user['id'])['lockedUntil'])
+        _, events = self.admin.call('/events')
+        self.assertTrue(any('Cuenta bloqueada' in item['description'] for item in events))
+        self.assertEqual(self.admin.call(f"/users/{user['id']}/unlock", 'POST')[0], 200)
+        self.assertEqual(client.call('/auth/login', 'POST', {'email': user['email'], 'password': PASSWORD})[0], 200)
+        _, events = self.admin.call('/events')
+        self.assertTrue(any('Desbloqueó la cuenta' in item['description'] for item in events))
+        self.assertTrue(any('Inició sesión' in item['description'] for item in events))
+
+    def test_password_policy_and_security_headers(self):
+        weak = {'name': 'Débil Persona', 'role': 'Supervisor', 'active': True}
+        status, body = self.admin.call('/users', 'POST', {**weak, 'email': 'weak1@test.invalid', 'password': 'solamenteletras'})
+        self.assertEqual(status, 400)
+        self.assertIn('letras y números', body['message'])
+        status, body = self.admin.call('/users', 'POST', {**weak, 'email': 'weak2@test.invalid', 'password': 'Password123'})
+        self.assertEqual(status, 400)
+        self.assertIn('común', body['message'])
+        status, headers, _ = self.admin.raw('/auth/me')
+        self.assertEqual(status, 200)
+        self.assertEqual(headers['X-Frame-Options'], 'DENY')
+        self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
+        self.assertIn('microphone=()', headers['Permissions-Policy'])
+        self.assertEqual(headers['Cross-Origin-Opener-Policy'], 'same-origin')
+        self.assertIsNone(headers['Server'])
+        # HSTS is only sent over TLS.
+        self.assertIsNone(headers['Strict-Transport-Security'])
+
     def test_zy_login_attempts_are_rate_limited(self):
         client = Api()
-        statuses = [client.call('/auth/login', 'POST', {'email': 'admin@test.invalid', 'password': 'wrong-password'})[0] for _ in range(13)]
+        # An unknown account, so the limit per address is what stops the attempts (not the account lockout).
+        statuses = [client.call('/auth/login', 'POST', {'email': 'nobody@test.invalid', 'password': 'wrong-password'})[0] for _ in range(LOGIN_LIMIT + 1)]
         self.assertIn(429, statuses)
 
 

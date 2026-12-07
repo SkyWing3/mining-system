@@ -41,7 +41,8 @@ public static class ApplicationBuilderExtensions
         app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "Mining System" }));
         app.MapControllers();
         app.MapHub<MiningHub>("/hubs/mining", hub => hub.CloseOnAuthenticationExpiration = true);
-        app.MapGet("/ws/device", (HttpContext context, DeviceSocketHandler handler) => handler.HandleAsync(context));
+        app.MapGet("/ws/device", (HttpContext context, DeviceSocketHandler handler) => handler.HandleAsync(context))
+            .RequireRateLimiting(RateLimitPolicies.DeviceSocket);
         app.Map("/api/{**path}", () => Results.NotFound(new { message = "Ruta no encontrada." }));
 
         // The compiled React app, when it is served by the same process (scripts/serve.sh).

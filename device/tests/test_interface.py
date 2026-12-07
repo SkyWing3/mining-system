@@ -1,4 +1,8 @@
 import json
+import os
+import shutil
+import ssl
+import subprocess
 import tempfile
 import types
 import unittest
@@ -141,6 +145,40 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(settings.connection.outbox_path, (Path(folder) / "../state/outbox").resolve())
             data["connection"]["url"] = "wss://central.example/prefix/ws/device"
             self.assertEqual(load_config(write_config(folder, data)).connection.voice_url, "https://central.example/prefix/api/device/voice")
+
+    def test_plain_websocket_only_on_this_machine_or_on_purpose(self):
+        data = json.loads(EXAMPLE.read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            # The example points to a local backend: ws:// to localhost needs no opt-in.
+            self.assertIsNone(load_config(write_config(folder, data)).connection.ssl_context())
+            data["connection"]["url"] = "ws://franco-rasp4.local/ws/device"
+            with self.assertRaisesRegex(ValueError, "allow_insecure"):
+                load_config(write_config(folder, data))
+            data["connection"]["allow_insecure"] = True
+            self.assertTrue(load_config(write_config(folder, data)).connection.allow_insecure)
+            data["connection"]["allow_insecure"] = "si"
+            with self.assertRaisesRegex(ValueError, "true o false"):
+                load_config(write_config(folder, data))
+
+    @unittest.skipUnless(shutil.which("openssl"), "requiere openssl")
+    def test_wss_verifies_the_central_with_its_authority(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([str(root / "scripts/init-tls.sh")], env={**os.environ, "MINING_SECRETS_DIRECTORY": folder},
+                           check=True, capture_output=True)
+            data = json.loads(EXAMPLE.read_text())
+            data["connection"].update(url="wss://franco-rasp4.local/ws/device", ca_file="../tls/ca.crt")
+            config_folder = Path(folder) / "config"
+            config_folder.mkdir()
+            connection = load_config(write_config(str(config_folder), data)).connection
+            self.assertEqual(connection.ca_file, Path(folder).resolve() / "tls/ca.crt")
+            context = connection.ssl_context()
+            self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+            self.assertTrue(context.check_hostname)
+            self.assertEqual(context.get_ca_certs()[0]["subject"][-1][0][1], "Mining System CA")
+            (Path(folder) / "tls/ca.crt").write_text("no es un certificado")
+            with self.assertRaisesRegex(ValueError, "ca_file"):
+                load_config(write_config(str(config_folder), data))
 
     def test_duplicate_and_bus_pins_rejected(self):
         for section, key, pin in [("buttons", "enter", 17), ("buttons", "enter", 2), ("buttons", "enter", 16),

@@ -11,6 +11,8 @@ export interface User {
   role: Role
   active: boolean
   createdAt: string
+  // Set after too many failed sign-ins; the account is locked while it is in the future.
+  lockedUntil: string | null
 }
 
 export interface Reading {

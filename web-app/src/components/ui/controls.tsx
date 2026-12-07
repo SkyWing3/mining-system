@@ -13,6 +13,8 @@ function validationMessage(input: HTMLInputElement) {
   if (input.type === 'email' && input.validity.typeMismatch) return 'Escribe un correo electrónico válido.'
   if (input.minLength > 0 && value.length < input.minLength) return `Usa al menos ${input.minLength} caracteres.`
   if (input.maxLength > 0 && value.length > input.maxLength) return `Usa como máximo ${input.maxLength} caracteres.`
+  // Same rule as the central's password policy; it also rejects common passwords and the user's own data.
+  if (input.dataset.passwordPolicy !== undefined && !(/\p{L}/u.test(value) && /\p{N}/u.test(value))) return 'Combina letras y números.'
   return ''
 }
 

@@ -35,7 +35,7 @@ public sealed class AuthController(AuthService auth, TimeProvider time) : Contro
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<ActionResult<UserDto>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var user = await auth.LoginAsync(request, cancellationToken);
+        var user = await auth.LoginAsync(request, HttpContext.Connection.RemoteIpAddress?.ToString(), cancellationToken);
         await SessionCookies.SignInAsync(HttpContext, user, time.UtcNow());
         return UserDto.From(user);
     }

@@ -322,6 +322,12 @@ namespace backend.Migrations
                         .HasMaxLength(180)
                         .HasColumnType("varchar(180)");
 
+                    b.Property<int>("FailedLogins")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -350,6 +356,8 @@ namespace backend.Migrations
                     b.ToTable("Users", null, t =>
                         {
                             t.HasCheckConstraint("CK_Users_Email", "`Email` LIKE '%_@_%'");
+
+                            t.HasCheckConstraint("CK_Users_FailedLogins", "`FailedLogins` >= 0");
 
                             t.HasCheckConstraint("CK_Users_Name", "CHAR_LENGTH(TRIM(`Name`)) >= 2");
 

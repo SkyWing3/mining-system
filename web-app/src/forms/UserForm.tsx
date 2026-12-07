@@ -53,7 +53,8 @@ export function UserForm({ user, close, saved }: { user: User | null; close: () 
             required={!user}
             minLength={10}
             maxLength={128}
-            placeholder={user ? 'Conservar la actual' : 'Mínimo 10 caracteres'}
+            data-password-policy=""
+            placeholder={user ? 'Conservar la actual' : 'Mínimo 10, con letras y números'}
           />
         </div>
         <Checkbox label="Cuenta activa" name="active" defaultChecked={user?.active ?? true} />

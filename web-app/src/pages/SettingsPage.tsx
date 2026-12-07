@@ -63,7 +63,7 @@ export function SettingsPage({ user, saved }: { user: User; saved: () => void })
         <ApplicationForm className="password-form" onSubmit={submit}>
           <h3>Cambiar contraseña</h3>
           <TextField label="Contraseña actual" name="currentPassword" type="password" autoComplete="current-password" required />
-          <TextField label="Nueva contraseña" name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} placeholder="Al menos 10 caracteres" />
+          <TextField label="Nueva contraseña" name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} data-password-policy="" placeholder="Al menos 10 caracteres, con letras y números" />
           <TextField label="Confirmar nueva contraseña" name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
           {error && <div className="form-error" role="alert">{error}</div>}
           {success && <div className="success-note" role="status"><Check size={16} />Contraseña actualizada</div>}

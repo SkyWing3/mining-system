@@ -19,4 +19,8 @@ public sealed class UsersController(UserService users) : ControllerBase
     [HttpPut("{id}")]
     public Task<UserDto> Update(string id, UserRequest request, CancellationToken cancellationToken) =>
         users.SaveAsync(id, request, User.ToActor(), cancellationToken);
+
+    [HttpPost("{id}/unlock")]
+    public Task<UserDto> Unlock(string id, CancellationToken cancellationToken) =>
+        users.UnlockAsync(id, User.ToActor(), cancellationToken);
 }

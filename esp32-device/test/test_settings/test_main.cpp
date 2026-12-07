@@ -9,6 +9,10 @@ using namespace mining;
 void setUp() {}
 void tearDown() {}
 
+// Any PEM-shaped text passes the settings check; the board parses it with mbedTLS.
+static const std::string kCa = "-----BEGIN CERTIFICATE-----\\nMIIB\\n-----END CERTIFICATE-----\\n";
+static const std::string kKey(64, 'a');
+
 static std::string patched(const std::string& patch) {
     std::string merged, error;
     TEST_ASSERT_TRUE_MESSAGE(mergeSettingsJson(defaultSettingsJson(), patch, merged, error), error.c_str());
@@ -49,12 +53,11 @@ void test_minimal_config_uses_defaults() {
 }
 
 void test_configured_link_requires_wifi() {
-    std::string key(64, 'a');
-    expectInvalid("{\"connection\":{\"api_key\":\"" + key + "\"}}", "wifi.networks");
+    expectInvalid("{\"connection\":{\"api_key\":\"" + kKey + "\",\"ca_cert\":\"" + kCa + "\"}}", "wifi.networks");
     Settings settings;
     std::string error;
     TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"wifi\":{\"ssid\":\"Mina\",\"password\":\"segura123\"},"
-                                                   "\"connection\":{\"api_key\":\"" + key + "\"}}"),
+                                                   "\"connection\":{\"api_key\":\"" + kKey + "\",\"ca_cert\":\"" + kCa + "\"}}"),
                                            settings, error),
                              error.c_str());
     TEST_ASSERT_TRUE(settings.linkConfigured());
@@ -108,7 +111,6 @@ void test_duplicate_and_reserved_pins_rejected() {
 void test_invalid_values_rejected() {
     expectInvalid("{\"connection\":{\"api_key\":\"abc\"}}", "api_key");
     expectInvalid("{\"connection\":{\"heartbeat_seconds\":2}}", "heartbeat_seconds");
-    expectInvalid("{\"connection\":{\"url\":\"wss://mina.example/ws/device\"}}", "wss://");
     expectInvalid("{\"connection\":{\"url\":\"ws://user:pw@mina/ws/device\"}}", "sin credenciales");
     expectInvalid("{\"alerts\":{\"thresholds\":{\"co_ppm\":{\"caution\":200,\"danger\":35}}}}", "caution");
     expectInvalid("{\"display\":{\"rotate\":1}}", "Rotación");
@@ -172,7 +174,11 @@ void test_masked_secrets_are_hidden_and_never_written_back() {
 void test_central_url() {
     CentralUrl url;
     std::string error;
+    TEST_ASSERT_TRUE(parseCentralUrl("wss://franco-rasp4.local/ws/device", url, error));
+    TEST_ASSERT_TRUE(url.secure);
+    TEST_ASSERT_EQUAL(443, url.port);
     TEST_ASSERT_TRUE(parseCentralUrl("ws://franco-rasp4.local/ws/device", url, error));
+    TEST_ASSERT_FALSE(url.secure);
     TEST_ASSERT_EQUAL_STRING("franco-rasp4.local", url.host.c_str());
     TEST_ASSERT_EQUAL(80, url.port);
     TEST_ASSERT_EQUAL_STRING("/ws/device", url.path.c_str());
@@ -180,9 +186,63 @@ void test_central_url() {
     TEST_ASSERT_TRUE(parseCentralUrl("ws://192.168.1.20:5080/mina/ws/device?x=1", url, error));
     TEST_ASSERT_EQUAL(5080, url.port);
     TEST_ASSERT_EQUAL_STRING("/mina/api/device/voice", url.voicePath().c_str());
+    TEST_ASSERT_TRUE(parseCentralUrl("wss://192.168.1.20:8443/ws/device", url, error));
+    TEST_ASSERT_TRUE(url.secure);
+    TEST_ASSERT_EQUAL(8443, url.port);
     TEST_ASSERT_FALSE(parseCentralUrl("http://mina/ws/device", url, error));
+    TEST_ASSERT_FALSE(parseCentralUrl("https://mina/ws/device", url, error));
+    TEST_ASSERT_FALSE(parseCentralUrl("wss://user:pw@mina/ws/device", url, error));
     TEST_ASSERT_FALSE(parseCentralUrl("ws://mina:99999/ws/device", url, error));
     TEST_ASSERT_FALSE(parseCentralUrl("ws:///ws/device", url, error));
+}
+
+void test_encrypted_link_by_default() {
+    Settings settings;
+    std::string error;
+    TEST_ASSERT_TRUE(parseSettings(std::string(defaultSettingsJson()), settings, error));
+    TEST_ASSERT_EQUAL_STRING("wss://franco-rasp4.local/ws/device", settings.connection->url.c_str());
+    TEST_ASSERT_FALSE(settings.connection->allowInsecure);
+    // Plain ws:// needs an explicit opt-in.
+    expectInvalid("{\"connection\":{\"url\":\"ws://mina/ws/device\"}}", "allow_insecure");
+    TEST_ASSERT_TRUE_MESSAGE(
+        parseSettings(patched("{\"connection\":{\"url\":\"ws://mina/ws/device\",\"allow_insecure\":true}}"), settings, error),
+        error.c_str());
+    TEST_ASSERT_TRUE(settings.connection->allowInsecure);
+    // The credential is only sent to a central verified with its CA.
+    expectInvalid("{\"wifi\":{\"ssid\":\"Mina\"},\"connection\":{\"api_key\":\"" + kKey + "\"}}", "ca_cert");
+    expectInvalid("{\"connection\":{\"ca_cert\":\"no es un certificado\"}}", "PEM");
+    expectInvalid("{\"connection\":{\"ca_cert\":\"" + std::string(kMaxCaCertBytes + 1, 'x') + "\"}}", "demasiado largo");
+    expectInvalid("{\"connection\":{\"allow_insecure\":\"si\"}}", "true o false");
+    TEST_ASSERT_TRUE_MESSAGE(parseSettings(patched("{\"wifi\":{\"ssid\":\"Mina\"},\"connection\":{\"api_key\":\"" + kKey +
+                                                   "\",\"ca_cert\":\"" + kCa + "\"}}"),
+                                           settings, error),
+                             error.c_str());
+    TEST_ASSERT_TRUE(settings.connection->caCert.find("BEGIN CERTIFICATE") != std::string::npos);
+}
+
+void test_changing_the_central_needs_the_credential_again() {
+    std::string stored = patched("{\"wifi\":{\"ssid\":\"Mina\"},\"connection\":{\"api_key\":\"" + kKey + "\",\"ca_cert\":\"" + kCa + "\"}}");
+    std::string merged, error;
+    // Redirecting the bracelet, or relaxing its checks, without the credential is refused...
+    TEST_ASSERT_FALSE(mergeSettingsJson(stored, "{\"connection\":{\"url\":\"wss://otra.example/ws/device\"}}", merged, error));
+    TEST_ASSERT_TRUE_MESSAGE(error.find("connection.url") != std::string::npos && error.find("api_key") != std::string::npos,
+                             error.c_str());
+    TEST_ASSERT_FALSE(mergeSettingsJson(stored, "{\"connection\":{\"ca_cert\":\"" + kCa + "x\"}}", merged, error));
+    TEST_ASSERT_FALSE(mergeSettingsJson(stored, "{\"connection\":{\"allow_insecure\":true}}", merged, error));
+    // ...also when the masked credential from `config` is pasted back.
+    TEST_ASSERT_FALSE(mergeSettingsJson(
+        stored, "{\"connection\":{\"url\":\"wss://otra.example/ws/device\",\"api_key\":\"********\"}}", merged, error));
+    // With the credential in the same change it is accepted.
+    TEST_ASSERT_TRUE_MESSAGE(
+        mergeSettingsJson(stored, "{\"connection\":{\"url\":\"wss://otra.example/ws/device\",\"api_key\":\"" + kKey + "\"}}",
+                          merged, error),
+        error.c_str());
+    // Unchanged values and other settings need nothing more.
+    TEST_ASSERT_TRUE_MESSAGE(mergeSettingsJson(stored, maskedSettingsJson(stored), merged, error), error.c_str());
+    TEST_ASSERT_TRUE(mergeSettingsJson(stored, "{\"connection\":{\"heartbeat_seconds\":10}}", merged, error));
+    // Without a stored credential there is nothing to protect.
+    TEST_ASSERT_TRUE(mergeSettingsJson(defaultSettingsJson(), "{\"connection\":{\"url\":\"wss://otra.example/ws/device\"}}", merged,
+                                       error));
 }
 
 int main() {
@@ -196,5 +256,7 @@ int main() {
     RUN_TEST(test_merge_keeps_other_keys_and_null_clears);
     RUN_TEST(test_masked_secrets_are_hidden_and_never_written_back);
     RUN_TEST(test_central_url);
+    RUN_TEST(test_encrypted_link_by_default);
+    RUN_TEST(test_changing_the_central_needs_the_credential_again);
     return UNITY_END();
 }

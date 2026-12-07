@@ -1,5 +1,6 @@
 import json
 import queue
+import ssl
 import tempfile
 import threading
 import unittest
@@ -184,6 +185,28 @@ class OutboxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Outbox(legacy)
         self.assertEqual(legacy.read_text(), "[]")
+
+
+class ClientTlsTests(unittest.TestCase):
+    def test_wss_connects_with_the_verifying_context_and_ws_without(self):
+        calls = []
+
+        def connect(*args, **kwargs):
+            calls.append(kwargs)
+            raise OSError("sin central")
+
+        with tempfile.TemporaryDirectory() as folder:
+            for url in ("wss://central.test/ws/device", "ws://localhost:5080/ws/device"):
+                config = ConnectionConfig(url=url, api_key="a" * 64, outbox_path=Path(folder) / "outbox",
+                                          voice_outbox_path=Path(folder) / "voice")
+                events = queue.Queue()
+                client = DeviceClient(config, events, connect=connect)
+                client.start()
+                self.assertEqual(events.get(timeout=5).kind, "disconnected")
+                client.close()
+        self.assertIsInstance(calls[0]["ssl"], ssl.SSLContext)
+        self.assertEqual(calls[0]["ssl"].verify_mode, ssl.CERT_REQUIRED)
+        self.assertNotIn("ssl", calls[-1])
 
 
 class ClientTests(unittest.TestCase):

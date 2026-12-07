@@ -11,6 +11,9 @@ public sealed class User
     // Changing it invalidates every cookie and live connection issued before.
     public string SessionVersion { get; set; } = NewSessionVersion();
     public DateTime CreatedAt { get; set; }
+    // Consecutive failed sign-ins; reaching Mining:Security:MaxFailedLogins locks the account.
+    public int FailedLogins { get; set; }
+    public DateTime? LockedUntil { get; set; }
 
     public static string NewSessionVersion() => Guid.NewGuid().ToString("N");
 }

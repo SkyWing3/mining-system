@@ -22,6 +22,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             table.HasCheckConstraint("CK_Users_Role", "`Role` IN ('Admin', 'Supervisor', 'Miner')");
             table.HasCheckConstraint("CK_Users_Name", "CHAR_LENGTH(TRIM(`Name`)) >= 2");
             table.HasCheckConstraint("CK_Users_Email", "`Email` LIKE '%_@_%'");
+            table.HasCheckConstraint("CK_Users_FailedLogins", "`FailedLogins` >= 0");
         });
     }
 }

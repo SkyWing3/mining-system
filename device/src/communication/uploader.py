@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import queue
+import ssl
 import threading
 import urllib.error
 import urllib.request
@@ -24,13 +25,18 @@ IDLE_WAIT = 30
 
 
 class VoiceUploader:
-    def __init__(self, url: str, api_key: str, voices: VoiceQueue, events: queue.Queue, opener=None):
+    def __init__(self, url: str, api_key: str, voices: VoiceQueue, events: queue.Queue, opener=None,
+                 ssl_context: ssl.SSLContext | None = None):
         self.url = url
         self.api_key = api_key
         self.voices = voices
         self.events = events
         # The central is reached directly on the LAN, like the WebSocket (no environment proxies).
-        self._open = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+        # HTTPS uses the same verification as the WebSocket (connection.ca_file).
+        handlers = [urllib.request.ProxyHandler({})]
+        if ssl_context is not None:
+            handlers.append(urllib.request.HTTPSHandler(context=ssl_context))
+        self._open = opener or urllib.request.build_opener(*handlers).open
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._thread: threading.Thread | None = None

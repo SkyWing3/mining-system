@@ -1,5 +1,7 @@
 using System.Net.WebSockets;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
+using MiningSystem.Configuration;
 using MiningSystem.DTOs;
 using MiningSystem.Services;
 
@@ -7,7 +9,11 @@ namespace MiningSystem.Realtime;
 
 // /ws/device: JSON text frames up to 8 KB. The device sends one request at a time and the
 // central answers each with ack/error; notices may be pushed at any moment.
-public sealed class DeviceSocketHandler(IServiceScopeFactory scopes, DeviceConnections connections, ILogger<DeviceSocketHandler> logger)
+public sealed class DeviceSocketHandler(
+    IServiceScopeFactory scopes,
+    DeviceConnections connections,
+    IOptions<MiningOptions> options,
+    ILogger<DeviceSocketHandler> logger)
 {
     public const int MaxFrameBytes = 8192;
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(75);
@@ -21,6 +27,7 @@ public sealed class DeviceSocketHandler(IServiceScopeFactory scopes, DeviceConne
             var device = await scope.ServiceProvider.GetRequiredService<DeviceAuthenticator>().AuthenticateAsync(key, context.RequestAborted);
             if (device is null)
             {
+                logger.LogWarning("Device connection with an invalid credential from {Address}", context.Connection.RemoteIpAddress);
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 return;
             }
@@ -53,6 +60,7 @@ public sealed class DeviceSocketHandler(IServiceScopeFactory scopes, DeviceConne
     {
         var buffer = new byte[2048];
         var noticesSent = false;
+        var flood = new FrameBudget(options.Value.Security.DeviceFramesPerSecond, Environment.TickCount64);
         while (socket.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -75,6 +83,12 @@ public sealed class DeviceSocketHandler(IServiceScopeFactory scopes, DeviceConne
                 payload.Write(buffer, 0, result.Count);
             } while (!result.EndOfMessage);
 
+            if (!flood.TryTake(Environment.TickCount64))
+            {
+                logger.LogWarning("Device {DeviceId} closed for sending too many frames", connection.DeviceId);
+                await connection.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Demasiadas tramas");
+                return;
+            }
             var (response, close) = await ProcessAsync(key, payload.ToArray(), context.RequestAborted);
             await connection.SendAsync(response, context.RequestAborted);
             if (close is not null)
@@ -120,5 +134,23 @@ public sealed class DeviceSocketHandler(IServiceScopeFactory scopes, DeviceConne
         using var scope = scopes.CreateScope();
         var frames = await scope.ServiceProvider.GetRequiredService<NoticeService>().PendingFramesAsync(connection.DeviceId, cancellationToken);
         foreach (var frame in frames) await connection.SendAsync(frame, cancellationToken);
+    }
+}
+
+// Token bucket: `perSecond` frames on average with bursts of a few seconds, enough to flush a
+// queued backlog one request at a time but not a flood.
+public sealed class FrameBudget(int perSecond, long startMs)
+{
+    private readonly double capacity = perSecond * 4.0;
+    private double tokens = perSecond * 4.0;
+    private long lastMs = startMs;
+
+    public bool TryTake(long nowMs)
+    {
+        tokens = Math.Min(capacity, tokens + (nowMs - lastMs) * perSecond / 1000.0);
+        lastMs = nowMs;
+        if (tokens < 1) return false;
+        tokens -= 1;
+        return true;
     }
 }

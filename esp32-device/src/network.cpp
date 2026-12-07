@@ -4,6 +4,7 @@
 #include <ESPmDNS.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 
 #include <algorithm>
 #include <climits>
@@ -13,6 +14,7 @@
 #include "hardware.h"
 #include "mining/log.h"
 #include "mining/wav.h"
+#include "security.h"
 #include "storage.h"
 
 namespace device {
@@ -187,6 +189,19 @@ bool resolveHost(const std::string& host, IPAddress& address) {
     return WiFi.hostByName(host.c_str(), address) == 1;
 }
 
+// --- CentralSocket -------------------------------------------------------------
+
+bool CentralSocket::takeFailure(int& code) {
+    if (_lastConnectionFail == 0 || _lastConnectionFail == seenFailure_) return false;
+    seenFailure_ = _lastConnectionFail;
+    code = 0;
+    if (_client.isSSL && _client.ssl != nullptr) {
+        char text[8];
+        code = _client.ssl->lastError(text, sizeof text);
+    }
+    return true;
+}
+
 // --- LinkTask -----------------------------------------------------------------
 
 LinkTask::LinkTask(const mining::Settings& settings, mining::Outbox& outbox, mining::WallClock& clock, mining::EventQueue& events,
@@ -223,13 +238,17 @@ void LinkTask::run() {
             case State::Idle:
                 if (now >= nextAttempt_) attempt(now);
                 break;
-            case State::Connecting:
+            case State::Connecting: {
                 socket_.loop();
-                if (state_ == State::Connecting && uptimeMs() >= deadline_) {
+                int code;
+                if (state_ == State::Connecting && socket_.takeFailure(code)) {
+                    finish(describeTlsError(code, url_.host), uptimeMs());
+                } else if (state_ == State::Connecting && uptimeMs() >= deadline_) {
                     socket_.disconnect();
                     if (state_ != State::Idle) finish("Tiempo de conexión agotado", uptimeMs());
                 }
                 break;
+            }
             case State::Open:
                 socket_.loop();
                 if (state_ == State::Open) session_.poll(uptimeMs());
@@ -256,8 +275,17 @@ void LinkTask::attempt(mining::Millis now) {
         finish("No se encontró " + url_.host, now);
         return;
     }
-    // The connection uses the IP: the central does not route by host name.
-    if (!begun_ || address != address_) {
+    if (url_.secure) {
+        // TLS connects by name, so the certificate is checked against it (the library resolves it again,
+        // also .local names through lwIP's mDNS queries). The CA string lives as long as the settings.
+        if (!begun_) {
+            socket_.beginSslWithCA(url_.host.c_str(), url_.port, url_.path.c_str(), settings_.connection->caCert.c_str(), "");
+            socket_.setExtraHeaders(headers_.c_str());
+            socket_.setReconnectInterval(2000);
+            begun_ = true;
+        }
+    } else if (!begun_ || address != address_) {
+        // Plain ws:// (allow_insecure) uses the IP: the central does not route by host name.
         socket_.begin(address, url_.port, url_.path.c_str(), "");
         socket_.setExtraHeaders(headers_.c_str());
         socket_.setReconnectInterval(2000);
@@ -377,10 +405,27 @@ int Uploader::post(const mining::QueuedVoice& voice, std::string& detail) {
 
     std::optional<int64_t> recordedAt = clock_.resolve(voice.stamp);
     if (!recordedAt) recordedAt = clock_.now();
-    std::string url = "http://" + std::string(address.toString().c_str()) + ":" + std::to_string(url_.port) + url_.voicePath();
     GainWavStream body(file, static_cast<size_t>(size), mining::normalizationGain(voice.peak));
 
-    WiFiClient client;
+    WiFiClient plain;
+    WiFiClientSecure secure;
+    std::string url;
+    if (url_.secure) {
+        // Connects to the resolved IP but verifies the certificate against the central's name;
+        // HTTPClient then reuses this open connection.
+        secure.setHandshakeTimeout(15);
+        const char* ca = settings_.connection->caCert.c_str();
+        if (!secure.connect(address, url_.port, url_.host.c_str(), ca, nullptr, nullptr)) {
+            char text[8];
+            detail = describeTlsError(secure.lastError(text, sizeof text), url_.host);
+            fclose(file);
+            return 0;
+        }
+        url = "https://" + url_.host + ":" + std::to_string(url_.port) + url_.voicePath();
+    } else {
+        url = "http://" + std::string(address.toString().c_str()) + ":" + std::to_string(url_.port) + url_.voicePath();
+    }
+    WiFiClient& client = url_.secure ? static_cast<WiFiClient&>(secure) : plain;
     HTTPClient http;
     http.setConnectTimeout(8000);
     http.setTimeout(30000);

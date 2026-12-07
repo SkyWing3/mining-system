@@ -18,16 +18,19 @@ std::string CentralUrl::voicePath() const {
 }
 
 bool parseCentralUrl(const std::string& url, CentralUrl& out, std::string& error) {
-    const std::string scheme = "ws://";
+    const char* kInvalid = "connection.url debe ser una dirección wss:// (o ws://) sin credenciales.";
+    bool secure;
+    std::string rest;
     if (url.compare(0, 6, "wss://") == 0) {
-        error = "connection.url: wss:// aún no está disponible en el ESP32; usa ws:// en la red local.";
+        secure = true;
+        rest = url.substr(6);
+    } else if (url.compare(0, 5, "ws://") == 0) {
+        secure = false;
+        rest = url.substr(5);
+    } else {
+        error = kInvalid;
         return false;
     }
-    if (url.compare(0, scheme.size(), scheme) != 0) {
-        error = "connection.url debe ser una dirección ws:// sin credenciales.";
-        return false;
-    }
-    std::string rest = url.substr(scheme.size());
     size_t slash = rest.find('/');
     std::string authority = rest.substr(0, slash);
     std::string path = slash == std::string::npos ? "/" : rest.substr(slash);
@@ -37,11 +40,11 @@ bool parseCentralUrl(const std::string& url, CentralUrl& out, std::string& error
 
     if (authority.empty() || authority.find('@') != std::string::npos || authority.find('[') != std::string::npos ||
         authority.find_first_of(" \t") != std::string::npos) {
-        error = "connection.url debe ser una dirección ws:// sin credenciales.";
+        error = kInvalid;
         return false;
     }
     std::string host = authority;
-    long port = 80;
+    long port = secure ? 443 : 80;
     size_t colon = authority.rfind(':');
     if (colon != std::string::npos) {
         host = authority.substr(0, colon);
@@ -60,6 +63,7 @@ bool parseCentralUrl(const std::string& url, CentralUrl& out, std::string& error
     out.host = host;
     out.port = static_cast<uint16_t>(port);
     out.path = path;
+    out.secure = secure;
     return true;
 }
 

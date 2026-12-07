@@ -29,13 +29,13 @@ En la Raspberry Pi 4B con **Ubuntu Server LTS de 64 bits**, Docker y Docker Comp
 ./start.sh
 ```
 
-Si Docker requiere permisos de administrador, usar `sudo ./start.sh`. El script compila las imágenes, inicia la API y la web-app, espera sus comprobaciones de salud y muestra la dirección de acceso. Usar el mismo comando para actualizar tras cambiar el código.
+Si Docker requiere permisos de administrador, usar `sudo ./start.sh`. El script crea la primera vez las contraseñas de MySQL y una autoridad certificadora local para HTTPS, compila las imágenes, inicia la API y la web-app, espera sus comprobaciones de salud y muestra la dirección de acceso. Usar el mismo comando para actualizar tras cambiar el código.
 
 Para detener la central conservando los datos: `./start.sh --down` (o `sudo ./start.sh --down`). `./start.sh --help` muestra las opciones.
 
-Abrir **http://franco-rasp4.local**, usando el mDNS del servidor. Nginx redirige ambos WebSockets y la subida de voz; los datos, audios y sesiones se conservan en volúmenes. No hace falta crear `.env` ni instalar Node.js o .NET en el servidor.
+Instalar `secrets/tls/ca.crt` como autoridad de confianza en los equipos que abren la web y abrir **https://franco-rasp4.local**, usando el mDNS del servidor. Nginx termina TLS y redirige ambos WebSockets y la subida de voz; sin cifrar solo responde la redirección a HTTPS. Los datos, audios y sesiones se conservan en volúmenes. No hace falta crear `.env` ni instalar Node.js o .NET en el servidor.
 
-Consultar [despliegue Docker](docs/docker.md) para configuración, actualizaciones, respaldos, mDNS y el contenedor opcional de la manilla Python.
+Consultar [despliegue Docker](docs/docker.md) para configuración, actualizaciones, respaldos, mDNS y el contenedor opcional de la manilla Python, y [seguridad](docs/seguridad.md) para las medidas de la web, la central y la manilla, cómo instalar la autoridad y cómo enlazar las manillas por `wss://`.
 
 ## Desarrollo local
 
@@ -112,15 +112,15 @@ pio run -e esp32-s3-n16r8 -t upload      # placa N16R8 (16 MB); esp32-s3-n8 para
 pio device monitor                       # consola serie a 115 200 baudios
 ```
 
-Si la grabación no arranca, mantener **BOOT** al conectar la placa y luego presionar **RST**. La configuración vive en la flash y se cambia por la consola, sin recompilar:
+Si la grabación no arranca, mantener **BOOT** al conectar la placa y luego presionar **RST**. La configuración vive en la flash y se cambia por la consola, sin recompilar. Para enlazarla con la central hacen falta el Wi-Fi, la credencial de la web y el certificado de la autoridad de la central; `tools/configure.py` lee el certificado y pide la credencial sin mostrarla:
 
-```text
-config set {"wifi":{"ssid":"RedMina","password":"clave-wifi"},"connection":{"url":"ws://franco-rasp4.local/ws/device","api_key":"<64 caracteres>"}}
+```sh
+~/.platformio/penv/bin/python tools/configure.py --port <puerto> --ca ../secrets/tls/ca.crt --ask-api-key config/settings.json
 ```
 
 Para llevarla en el brazo derecho: `config set {"display":{"rotate":2},"buttons":{"up":6,"down":5}}`. También se puede enviar un archivo con `tools/configure.py --port <puerto> config/settings.json`.
 
-Comandos útiles de la consola: `status`, `config`, `i2c scan` (debe ver `0x3C` y `0x5A`), `test outputs`, `test buttons`, `calibrate co baseline | reference <ppm> | estimate | clear`, `simulate gas | heat` (con `sensors.simulated`) y `restart`. La lista completa, las diferencias con la versión Python y lo pendiente de validar en la placa están en [esp32-device/README.md](esp32-device/README.md).
+Comandos útiles de la consola: `status` (incluye el cifrado del enlace), `config`, `password set <nueva>` y `unlock` para protegerla, `i2c scan` (debe ver `0x3C` y `0x5A`), `test outputs`, `test buttons`, `calibrate co baseline | reference <ppm> | estimate | clear`, `simulate gas | heat` (con `sensors.simulated`) y `restart`. La lista completa, las diferencias con la versión Python y lo pendiente de validar en la placa están en [esp32-device/README.md](esp32-device/README.md).
 
 ## Gemelo digital
 
@@ -182,7 +182,7 @@ Sin credencial configurada, la manilla muestra **Sin configurar** y no declara m
 
 Abrir **http://localhost:5080**: el mismo proceso ASP.NET sirve React, API y ambos WebSockets. No se necesita Vite en producción. `MINING_BIND_URL` cambia la dirección de escucha. Los scripts conservan la base de datos en `data/`.
 
-[Servicio systemd](infra/mining-system.service) y [ejemplo de proxy Nginx](infra/nginx.conf.example) están disponibles para la Raspberry Pi 4. El servicio presupone un usuario `mining`, una instalación en `/opt/mining-system` y .NET en `/usr/bin/dotnet`; adaptar estos valores a la instalación. Para HTTPS, colocar las rutas Nginx dentro del bloque del dominio y su certificado. El firmware del ESP32-S3 solo implementa `ws://`, por lo que la manilla debe conectarse dentro de una red local controlada.
+[Servicio systemd](infra/mining-system.service) y [ejemplo de proxy Nginx](infra/nginx.conf.example) están disponibles para la Raspberry Pi 4. El servicio presupone un usuario `mining`, una instalación en `/opt/mining-system` y .NET en `/usr/bin/dotnet`; adaptar estos valores a la instalación. Para HTTPS, colocar las rutas Nginx dentro del bloque del dominio y su certificado (`scripts/init-tls.sh` crea uno de la autoridad local) y activar `Mining__RequireHttps=true`. La manilla se conecta por `wss://` con ese certificado.
 
 ## Datos y configuración
 

@@ -43,8 +43,10 @@ services:
       Mining__DataDirectory: /var/lib/mining-system
       Mining__ConnectionString: Server=mysql;Port=3306;Database=mining_system;User ID=mining;SslMode=Preferred;CharSet=utf8mb4
       Mining__PasswordFile: /run/secrets/mysql_password
-      Mining__AllowedOrigins__0: ${MINING_PUBLIC_ORIGIN:-http://franco-rasp4.local}
+      Mining__AllowedOrigins__0: ${MINING_PUBLIC_ORIGIN:-https://franco-rasp4.local}
       Mining__KnownProxyNetworks__0: ${MINING_DOCKER_SUBNET:-172.30.84.0/24}
+      # Browsers and bracelets only over TLS (nginx terminates it); /health stays open for the checks.
+      Mining__RequireHttps: "true"
     volumes:
       - central-data:/var/lib/mining-system
     secrets:
@@ -75,8 +77,13 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # HTTPS on 443; port 80 only redirects to it.
     ports:
+      - "${MINING_HTTPS_PORT:-443}:8443"
       - "${MINING_HTTP_PORT:-80}:8080"
+    secrets:
+      - tls_cert
+      - tls_key
     networks:
       - central
     read_only: true
@@ -100,6 +107,11 @@ secrets:
     file: ${MINING_SECRETS_DIRECTORY:-./secrets}/mysql_password
   mysql_root_password:
     file: ${MINING_SECRETS_DIRECTORY:-./secrets}/mysql_root_password
+  # scripts/init-tls.sh (run by start.sh) creates the local CA and this certificate.
+  tls_cert:
+    file: ${MINING_SECRETS_DIRECTORY:-./secrets}/tls/server.crt
+  tls_key:
+    file: ${MINING_SECRETS_DIRECTORY:-./secrets}/tls/server.key
 
 networks:
   central:

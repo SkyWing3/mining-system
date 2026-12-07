@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import ssl
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -42,10 +43,25 @@ class ConnectionConfig:
     telemetry_seconds: float = 2
     outbox_path: Path = Path("state/outbox")
     voice_outbox_path: Path = Path("state/voice")
+    # Certificate (PEM) of the authority that signed the central's certificate (secrets/tls/ca.crt).
+    # Without it, wss:// only trusts the system's public authorities.
+    ca_file: Path | None = None
+    # Plain ws:// to a central that is not on this machine needs an explicit opt-in.
+    allow_insecure: bool = False
 
     @property
     def configured(self) -> bool:
         return bool(self.api_key)
+
+    @property
+    def secure(self) -> bool:
+        return urlparse(self.url).scheme == "wss"
+
+    def ssl_context(self) -> ssl.SSLContext | None:
+        """TLS context that verifies the central (certificate and host name), or None for ws://."""
+        if not self.secure:
+            return None
+        return ssl.create_default_context(cafile=str(self.ca_file) if self.ca_file else None)
 
     @property
     def voice_url(self) -> str:
@@ -172,10 +188,26 @@ def _buttons(data: dict[str, Any]) -> ButtonsConfig:
     return ButtonsConfig(up=data.get("up", 17), down=data.get("down", 27), enter=data.get("enter", 22), bounce_seconds=bounce)
 
 
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
 def _connection(data: dict[str, Any], base: Path) -> ConnectionConfig:
     url = urlparse(str(data.get("url", "")))
     if url.scheme not in ("ws", "wss") or not url.hostname or url.username or url.password:
         raise ValueError("connection.url debe ser una dirección ws:// o wss:// sin credenciales.")
+    allow_insecure = data.get("allow_insecure", False)
+    if not isinstance(allow_insecure, bool):
+        raise ValueError("connection.allow_insecure debe ser true o false.")
+    if url.scheme == "ws" and url.hostname not in LOOPBACK_HOSTS and not allow_insecure:
+        raise ValueError("connection.url usa ws:// sin cifrar: usa wss:// con connection.ca_file. Solo para una central sin TLS, "
+                         "connection.allow_insecure: true.")
+    ca_file = None
+    if data.get("ca_file"):
+        ca_file = (base / str(data["ca_file"])).resolve()
+        try:
+            ssl.create_default_context(cafile=str(ca_file))
+        except (OSError, ssl.SSLError) as error:
+            raise ValueError(f"connection.ca_file no es un certificado PEM legible: {error}") from None
     key = data.get("api_key", "") or ""
     if key and (len(key) != 64 or any(char not in "0123456789abcdefABCDEF" for char in key)):
         raise ValueError("api_key debe ser la credencial de 64 caracteres de la central.")
@@ -191,7 +223,7 @@ def _connection(data: dict[str, Any], base: Path) -> ConnectionConfig:
     if outbox == voice:
         raise ValueError("outbox_path y voice_outbox_path deben ser carpetas distintas.")
     return ConnectionConfig(url=url.geturl(), api_key=key, heartbeat_seconds=heartbeat, telemetry_seconds=telemetry,
-                            outbox_path=outbox, voice_outbox_path=voice)
+                            outbox_path=outbox, voice_outbox_path=voice, ca_file=ca_file, allow_insecure=allow_insecure)
 
 
 def _sensors(data: dict[str, Any]) -> SensorsConfig:

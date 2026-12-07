@@ -36,6 +36,12 @@ fi
 compose=(docker compose --project-directory "$repo_root" --file "$repo_root/compose.yaml")
 if [[ "$action" == up ]]; then
   "$repo_root/scripts/init-mysql-secrets.sh"
+  # Extra certificate names may also come from .env, which Compose reads but the shell does not.
+  if [[ -z "${MINING_TLS_NAMES:-}" && -f "$repo_root/.env" ]]; then
+    MINING_TLS_NAMES="$(sed -n 's/^MINING_TLS_NAMES=//p' "$repo_root/.env" | tail -n 1 | tr -d "\"'")"
+    export MINING_TLS_NAMES
+  fi
+  "$repo_root/scripts/init-tls.sh"
 fi
 "${compose[@]}" config --quiet
 
@@ -60,13 +66,15 @@ while IFS='=' read -r name value; do
   fi
 done < <("${compose[@]}" config --environment)
 if [[ -z "$public_origin" ]]; then
-  published_address="$("${compose[@]}" port web-app 8080)"
-  http_port="${published_address##*:}"
-  public_origin="http://franco-rasp4.local"
-  if [[ "$http_port" != 80 ]]; then
-    public_origin+=":$http_port"
+  published_address="$("${compose[@]}" port web-app 8443)"
+  https_port="${published_address##*:}"
+  public_origin="https://franco-rasp4.local"
+  if [[ "$https_port" != 443 ]]; then
+    public_origin+=":$https_port"
   fi
 fi
 
 printf '\nMining System listo: %s\n' "$public_origin"
+printf 'Instala %s en los equipos que abren la web\n' "${MINING_SECRETS_DIRECTORY:-$repo_root/secrets}/tls/ca.crt"
+printf 'y cárgalo en las manillas (docs/seguridad.md).\n\n'
 "${compose[@]}" ps

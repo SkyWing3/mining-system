@@ -20,7 +20,7 @@ cd esp32-device
 pio run -e esp32-s3-n16r8 -t upload    # placa con módulo N16R8 (16 MB de flash)
 pio run -e esp32-s3-n8 -t upload       # módulos N8, N8R2 o N8R8 (8 MB de flash)
 pio device monitor                     # consola serie a 115200 baudios
-pio test -e native                     # 69 pruebas de la lógica, sin placa
+pio test -e native                     # 78 pruebas de la lógica, sin placa
 ```
 
 El módulo está serigrafiado en la placa (por ejemplo `ESP32-S3-WROOM-1 N16R8`).
@@ -87,11 +87,26 @@ la consola serie; no hace falta recompilar. Tiene el mismo formato que
 | `alerts.led.pin`, `alerts.led.brightness` (en lugar de `red`, `green`, `blue` y `active_high`) | |
 
 [`config/settings.example.json`](config/settings.example.json) tiene todos los
-valores por defecto. Para la primera configuración basta con el Wi-Fi y la
-credencial que genera la web al registrar la manilla:
+valores por defecto. Para enlazar la manilla con la central hacen falta el
+Wi-Fi, la credencial que genera la web al registrar la manilla y el certificado
+de la autoridad de la central (`secrets/tls/ca.crt`, lo crea `start.sh` en la
+Raspberry). Lo más cómodo es `tools/configure.py`, que lee el certificado y pide
+la credencial sin mostrarla:
+
+```sh
+cat > config/settings.json <<'JSON'
+{"wifi": {"networks": [{"ssid": "RedMina", "password": "clave-wifi"}]},
+ "connection": {"url": "wss://franco-rasp4.local/ws/device"}}
+JSON
+~/.platformio/penv/bin/python tools/configure.py --port /dev/cu.usbmodem1101 \
+    --ca ../secrets/tls/ca.crt --ask-api-key config/settings.json
+```
+
+Por la consola es el mismo cambio en una línea (el certificado con `\n` en lugar
+de los saltos de línea):
 
 ```text
-config set {"wifi":{"networks":[{"ssid":"RedMina","password":"clave-wifi"}]},"connection":{"url":"ws://192.168.1.20/ws/device","api_key":"<64 caracteres>"}}
+config set {"wifi":{"networks":[{"ssid":"RedMina","password":"clave-wifi"}]},"connection":{"url":"wss://franco-rasp4.local/ws/device","api_key":"<64 caracteres>","ca_cert":"-----BEGIN CERTIFICATE-----\nMIIB...\n-----END CERTIFICATE-----\n"}}
 ```
 
 `wifi.networks` admite hasta 8 redes; en una red abierta, `password` queda vacía
@@ -110,6 +125,35 @@ cp config/settings.example.json config/settings.json   # no se versiona
 ~/.platformio/penv/bin/python tools/configure.py --port /dev/cu.usbserial-0001 config/settings.json
 ```
 
+### Seguridad
+
+- **Enlace cifrado**: `wss://` (TLS 1.2) para el WebSocket y HTTPS para la voz.
+  La manilla solo acepta la central cuyo certificado firmó la autoridad de
+  `connection.ca_cert` y que corresponde al nombre de `connection.url`; si no,
+  no envía la credencial. `status` muestra la autoridad cargada y el motivo de
+  un fallo TLS. Con credencial, `wss://` exige `ca_cert`.
+- **`ws://` sin cifrar** solo con `"allow_insecure": true`, pensado para una
+  central antigua sin TLS; `status` y el registro lo advierten. La central
+  actual rechaza `ws://`.
+- **Credencial atada a la central**: cambiar `url`, `ca_cert` o `allow_insecure`
+  exige escribir `api_key` en el mismo `config set`, así nadie redirige la
+  manilla a otro servidor para quedarse con la credencial.
+- **Contraseña de la consola**: `password set <nueva>` (8 a 64 caracteres). Se
+  guarda como PBKDF2-HMAC-SHA256 con sal aleatoria en la NVS, fuera de
+  `settings.json`. Bloqueada, la consola solo responde `help`, `status` y
+  `unlock`; se vuelve a bloquear tras 5 min sin comandos, con `lock` o al
+  reiniciar. Tras 3 errores impone 30 s de espera, que se duplica con cada
+  error hasta 15 min y se mantiene al reiniciar. `tools/configure.py --unlock`
+  la pide antes de enviar el cambio. Si se olvida, `pio run -t erase` y volver
+  a grabar: se borran también la configuración y la credencial.
+- **Límites**: la flash no está cifrada. Quien tenga la placa y un cable USB
+  puede leerla con `esptool` (credencial y contraseñas Wi-Fi incluidas) o
+  grabar otro firmware. Cerrarlo exige *flash encryption* y *secure boot*, que
+  queman eFuses de forma irreversible; no se activan en el prototipo. Si se
+  pierde una manilla, basta desactivarla o regenerar su credencial en la web.
+  El ESP32 no comprueba el vencimiento de los certificados (no tiene hora al
+  conectar); la validez se controla al emitirlos en la central.
+
 Si la configuración guardada es inválida, la OLED muestra el error y solo
 queda activa la consola para corregirla (modo seguro).
 
@@ -117,7 +161,9 @@ queda activa la consola para corregirla (modo seguro).
 
 | Comando | Uso |
 | --- | --- |
-| `status` | Wi-Fi, central, hora, colas, lecturas, flash y RAM libres |
+| `status` | Wi-Fi, central, cifrado, consola, hora, colas, lecturas, flash y RAM libres |
+| `unlock <contraseña>` / `lock` | abrir o bloquear la consola cuando tiene contraseña |
+| `password set <nueva>` / `password clear` | proteger la consola o quitar la contraseña |
 | `config` | configuración actual (contraseña y credencial ocultas) |
 | `config set {json}` / `config reset` | cambiar la configuración / volver a la de fábrica |
 | `calibrate co baseline [s]` | línea base en aire limpio (60 s por defecto) |
@@ -154,10 +200,10 @@ fines de seguridad.
   central (`communication/client.py`) y orquestación (`app.py`). Se prueba en el
   computador con `pio test -e native`.
 - `src/`: controladores del ESP32-S3 (LittleFS, I2C, ADC, I2S, U8g2, GPIO),
-  Wi-Fi, WebSocket, subida HTTP y consola, cada uno en su tarea de FreeRTOS.
+  Wi-Fi, WebSocket y subida de voz con TLS, y consola, cada uno en su tarea de FreeRTOS.
   Como en Python, solo la tarea principal cambia el estado; las demás publican
   eventos en una cola.
-- `test/`: equivalentes de `device/tests` (alertas, menú y pantalla,
+- `test/`: equivalentes de `device/tests` (alertas, menú y pantalla, contraseña de la consola,
   configuración, colas, protocolo, sensores y aplicación).
 
 ## Diferencias con la versión para Raspberry Pi
@@ -174,13 +220,13 @@ fines de seguridad.
   **Memoria llena**.
 - **Mensajes**: la cola admite 256 entradas. Lo que la central rechaza no se
   conserva, solo se anota en `/rejected.log`.
-- **Conexión**: solo `ws://` en la red local; `wss://` no está implementado. Los
+- **Conexión**: `wss://` con la autoridad de la central (ver *Seguridad*). Los
   nombres `.local` se resuelven por mDNS.
 - **OLED**: fuentes de U8g2 (Helvetica 8 y 10). Ahora se ven las tildes y la ñ.
 - **Sin simulador de escritorio**: para probar sin sensores se usa
   `sensors.simulated`. Las pruebas de la lógica se ejecutan con `pio test`.
 - **Actualizaciones** por USB (sin OTA). La credencial y la contraseña Wi-Fi
-  quedan en la flash sin cifrar, como antes en la tarjeta SD.
+  quedan en la flash sin cifrar, como antes en la tarjeta SD (ver *Seguridad*).
 
 ## Pendiente de validar en la placa
 

@@ -20,6 +20,7 @@
 #include "mining/log.h"
 #include "network.h"
 #include "recorder.h"
+#include "security.h"
 #include "serial_io.h"
 #include "storage.h"
 
@@ -77,6 +78,7 @@ void setup() {
     device::beginSerial();
     mining::setLogSink(serialLog);
     LOG_I("Manilla minera ESP32-S3");
+    device::useExternalMemoryForTls();
 
     events = new mining::EventQueue(48);
     device::mountStorage();
@@ -135,6 +137,9 @@ void setup() {
     context.clock = wallClock;
     context.monotonic = device::uptimeMs;
     if (settings.linkConfigured()) {
+        mining::CentralUrl central;
+        mining::parseCentralUrl(settings.connection->url, central, error);
+        if (!central.secure) LOG_W("Enlace SIN CIFRAR con la central (connection.allow_insecure): la credencial viaja a la vista.");
         auto* outbox = new mining::Outbox(store, "/out", device::hardwareRandom);
         if (!outbox->load(error)) LOG_E("Cola de mensajes: %s", error.c_str());
         device::beginWifi(settings.wifi);

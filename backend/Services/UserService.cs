@@ -34,6 +34,7 @@ public sealed class UserService(
         var name = NormalizeName(request.Name);
         if (id is null && string.IsNullOrEmpty(request.Password))
             throw DomainException.Invalid("La contraseña es obligatoria al crear un usuario (mínimo 10 caracteres).");
+        if (!string.IsNullOrEmpty(request.Password)) PasswordPolicy.Validate(request.Password, request.Email.Trim(), name);
 
         using var _ = await mutations.AcquireAsync(cancellationToken);
         var email = NormalizeEmail(request.Email);
@@ -51,13 +52,32 @@ public sealed class UserService(
         user.Email = email;
         user.Role = request.Role;
         user.Active = request.Active;
-        if (!string.IsNullOrEmpty(request.Password)) user.PasswordHash = hasher.HashPassword(user, request.Password);
+        if (!string.IsNullOrEmpty(request.Password))
+        {
+            user.PasswordHash = hasher.HashPassword(user, request.Password);
+            // A new password from an administrator also lifts a lockout.
+            user.FailedLogins = 0;
+            user.LockedUntil = null;
+        }
         if (securityChanged) user.SessionVersion = User.NewSessionVersion();
         if (id is null) db.Users.Add(user);
         db.Audit(actor.Name, $"{(id is null ? "Creó" : "Actualizó")} el usuario {user.Name}.", now);
         await db.SaveChangesAsync(cancellationToken);
 
         if (securityChanged) sessions.Revoke(user.Id);
+        await hub.Clients.All.SystemChanged(ChangeCategories.Users);
+        return UserDto.From(user);
+    }
+
+    public async Task<UserDto> UnlockAsync(string id, Actor actor, CancellationToken cancellationToken)
+    {
+        using var _ = await mutations.AcquireAsync(cancellationToken);
+        var user = await db.Users.FirstOrDefaultAsync(x => x.Id == id, cancellationToken) ?? throw DomainException.NotFound("Usuario no encontrado.");
+        if (user.LockedUntil is null && user.FailedLogins == 0) return UserDto.From(user);
+        user.FailedLogins = 0;
+        user.LockedUntil = null;
+        db.Audit(actor.Name, $"Desbloqueó la cuenta de {user.Name}.", time.UtcNow());
+        await db.SaveChangesAsync(cancellationToken);
         await hub.Clients.All.SystemChanged(ChangeCategories.Users);
         return UserDto.From(user);
     }

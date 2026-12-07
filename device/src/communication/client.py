@@ -45,6 +45,7 @@ class DeviceClient:
         self.telemetry = telemetry
         self.outbox = outbox or Outbox(config.outbox_path)
         self._connect = connect
+        self._tls = config.ssl_context()
         self._clock = clock
         self.connected = False
         self._stop = threading.Event()
@@ -86,8 +87,10 @@ class DeviceClient:
         retry = 1
         while not self._stop.is_set():
             try:
+                # wss:// verifies the central's certificate and name before the credential is sent.
+                tls = {"ssl": self._tls} if self._tls is not None else {}
                 with connect(self.config.url, additional_headers={"X-Device-Key": self.config.api_key}, proxy=None,
-                             open_timeout=8, close_timeout=2, max_size=8192) as socket:
+                             open_timeout=8, close_timeout=2, max_size=8192, **tls) as socket:
                     self._socket = socket
                     self._session(socket)
                     retry = 1

@@ -3,9 +3,9 @@ using MiningSystem.Domain;
 namespace MiningSystem.DTOs;
 
 // Public shapes returned by the API and SignalR. Hashes and storage paths are never exposed.
-public sealed record UserDto(string Id, string Name, string Email, string Role, bool Active, DateTime CreatedAt)
+public sealed record UserDto(string Id, string Name, string Email, string Role, bool Active, DateTime CreatedAt, DateTime? LockedUntil)
 {
-    public static UserDto From(User user) => new(user.Id, user.Name, user.Email, user.Role, user.Active, user.CreatedAt);
+    public static UserDto From(User user) => new(user.Id, user.Name, user.Email, user.Role, user.Active, user.CreatedAt, user.LockedUntil);
 }
 
 public sealed record ReadingDto(

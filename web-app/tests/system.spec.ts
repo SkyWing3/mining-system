@@ -460,6 +460,42 @@ test.describe.serial('Mining System', () => {
     await page.screenshot({ path: 'test-results/notices-mobile.png', fullPage: true })
   })
 
+  test('password rules, account lockout and unlock', async ({ page, request }) => {
+    await signIn(page)
+    await page.getByRole('button', { name: 'Usuarios', exact: true }).click()
+    await page.getByRole('button', { name: 'Crear usuario', exact: true }).click()
+    await page.getByLabel('Nombre completo').fill('Rosa Quispe')
+    await page.getByLabel('Correo electrónico').fill('rosa@browser.invalid')
+    await page.getByRole('combobox', { name: 'Rol', exact: true }).click()
+    await page.getByRole('option', { name: 'Supervisor' }).click()
+    // The form checks letters and digits; the central rejects common passwords.
+    await page.getByLabel('Contraseña', { exact: true }).fill('solamenteletras')
+    await page.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(page.getByText('Combina letras y números.')).toBeVisible()
+    await page.getByLabel('Contraseña', { exact: true }).fill('Password123')
+    await page.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(page.getByText(/demasiado común/)).toBeVisible()
+    await page.getByLabel('Contraseña', { exact: true }).fill('Turno-Noche-2026')
+    await page.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await request.post('http://127.0.0.1:5082/api/auth/login', { data: { email: 'rosa@browser.invalid', password: 'equivocada-1' }, headers: { 'X-Mining-Client': 'web' } })
+    }
+    const locked = await request.post('http://127.0.0.1:5082/api/auth/login', { data: { email: 'rosa@browser.invalid', password: 'Turno-Noche-2026' }, headers: { 'X-Mining-Client': 'web' } })
+    expect(locked.status()).toBe(423)
+    await page.reload()
+    await page.getByRole('button', { name: 'Usuarios', exact: true }).click()
+    const row = page.getByRole('row').filter({ hasText: 'Rosa Quispe' })
+    await expect(row.getByText(/Bloqueada hasta/)).toBeVisible()
+    await row.getByRole('button', { name: 'Desbloquear a Rosa Quispe' }).click()
+    await expect(row.getByText('Activo', { exact: true })).toBeVisible()
+    await expect(row.getByRole('button', { name: /Desbloquear/ })).toHaveCount(0)
+    const unlocked = await request.post('http://127.0.0.1:5082/api/auth/login', { data: { email: 'rosa@browser.invalid', password: 'Turno-Noche-2026' }, headers: { 'X-Mining-Client': 'web' } })
+    expect(unlocked.ok()).toBeTruthy()
+    await page.getByRole('button', { name: 'Actividad', exact: true }).click()
+    await expect(page.getByText(/Desbloqueó la cuenta de Rosa Quispe/)).toBeVisible()
+  })
+
   test('user updates, activity and password change', async ({ page }) => {
     await signIn(page)
     await page.getByRole('button', { name: 'Usuarios', exact: true }).click()

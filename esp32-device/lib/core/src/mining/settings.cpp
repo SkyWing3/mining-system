@@ -19,8 +19,10 @@ const char kDefaults[] = R"json({
   "display": {"address": "0x3C", "rotate": 0},
   "buttons": {"up": 5, "down": 6, "enter": 7, "bounce_seconds": 0.08},
   "connection": {
-    "url": "ws://franco-rasp4.local/ws/device",
+    "url": "wss://franco-rasp4.local/ws/device",
     "api_key": "",
+    "ca_cert": "",
+    "allow_insecure": false,
     "heartbeat_seconds": 20,
     "telemetry_seconds": 2
   },
@@ -201,7 +203,9 @@ bool readButtons(Reader& r, JsonVariantConst data, ButtonsConfig& out) {
 
 bool readConnection(Reader& r, JsonVariantConst data, ConnectionConfig& out) {
     if (!r.object(data, "connection")) return false;
-    if (!r.text(data["url"], "connection.url", 200, out.url) || !r.text(data["api_key"], "connection.api_key", 64, out.apiKey))
+    if (!r.text(data["url"], "connection.url", 200, out.url) || !r.text(data["api_key"], "connection.api_key", 64, out.apiKey) ||
+        !r.text(data["ca_cert"], "connection.ca_cert", kMaxCaCertBytes, out.caCert) ||
+        !r.flag(data["allow_insecure"], "connection.allow_insecure", out.allowInsecure))
         return false;
     CentralUrl url;
     std::string urlError;
@@ -211,6 +215,15 @@ bool readConnection(Reader& r, JsonVariantConst data, ConnectionConfig& out) {
         for (char c : out.apiKey) hex = hex && std::isxdigit(static_cast<unsigned char>(c));
         if (!hex) return r.fail("api_key debe ser la credencial de 64 caracteres de la central.");
     }
+    if (!out.caCert.empty() && (out.caCert.find("-----BEGIN CERTIFICATE-----") == std::string::npos ||
+                                out.caCert.find("-----END CERTIFICATE-----") == std::string::npos))
+        return r.fail("connection.ca_cert debe ser el certificado PEM de la autoridad de la central (secrets/tls/ca.crt).");
+    if (!url.secure && !out.allowInsecure)
+        return r.fail("connection.url usa ws:// sin cifrar: usa wss:// con connection.ca_cert. Solo para una central sin TLS, "
+                      "connection.allow_insecure: true.");
+    if (url.secure && out.configured() && out.caCert.empty())
+        return r.fail("Falta connection.ca_cert, el certificado de la autoridad de la central (secrets/tls/ca.crt), para "
+                      "verificarla antes de enviarle la credencial.");
     if (!r.number(data["heartbeat_seconds"], "connection.heartbeat_seconds", out.heartbeatSeconds) ||
         !r.number(data["telemetry_seconds"], "connection.telemetry_seconds", out.telemetrySeconds))
         return false;
@@ -340,6 +353,26 @@ void dropMasked(JsonVariant patch, const char* section, const char* key) {
 
 bool isMasked(JsonVariantConst value) { return value.is<const char*>() && std::string(value.as<const char*>()) == kMaskedSecret; }
 
+// The credential only goes to the central it was issued for: pointing the bracelet to another
+// central (or changing how it is verified) needs the credential again in the same change.
+bool checkCentralChange(JsonVariantConst patch, JsonVariantConst base, std::string& error) {
+    JsonVariantConst changes = patch["connection"];
+    JsonVariantConst stored = base["connection"];
+    std::string storedKey = stored["api_key"] | "";
+    if (!changes.is<JsonObjectConst>() || storedKey.empty()) return true;
+    if (changes["api_key"].is<const char*>() && !isMasked(changes["api_key"])) return true;
+    for (const char* key : {"url", "ca_cert", "allow_insecure"}) {
+        JsonVariantConst value = changes[key];
+        if (!value.isNull() && value != stored[key]) {
+            error = std::string("Cambiar connection.") + key +
+                    " necesita escribir también connection.api_key en el mismo cambio: la credencial no se envía a otra central sin "
+                    "confirmarla.";
+            return false;
+        }
+    }
+    return true;
+}
+
 // The network list replaces the stored one as a whole, so a masked password is
 // swapped for the stored password of the same SSID.
 bool restoreMaskedNetworks(JsonVariant patch, JsonVariantConst base, std::string& error) {
@@ -432,6 +465,7 @@ bool mergeSettingsJson(const std::string& current, const std::string& patch, std
         error = "El cambio debe ser un objeto JSON.";
         return false;
     }
+    if (!checkCentralChange(changes.as<JsonVariantConst>(), base.as<JsonVariantConst>(), error)) return false;
     dropMasked(changes.as<JsonVariant>(), "wifi", "password");
     dropMasked(changes.as<JsonVariant>(), "connection", "api_key");
     if (!restoreMaskedNetworks(changes.as<JsonVariant>(), base.as<JsonVariantConst>(), error)) return false;

@@ -33,7 +33,7 @@ Es una plataforma propia de punta a punta (manilla, central y panel) que no depe
 ## Operating Context
 
 - **Sala de control durante el turno.** Las sesiones duran ocho horas. La jornada y la hora son las de Bolivia.
-- **Despliegue:** una Raspberry Pi 4B con Ubuntu Server LTS y Docker (`./start.sh`), accesible en la red local en `http://franco-rasp4.local` mediante mDNS. En desarrollo: `./scripts/dev.sh` → `http://localhost:5173` (web) y `http://localhost:5080` (API).
+- **Despliegue:** una Raspberry Pi 4B con Ubuntu Server LTS y Docker (`./start.sh`), accesible en la red local en `https://franco-rasp4.local` mediante mDNS, con HTTPS y WSS de una autoridad certificadora local (`docs/seguridad.md`). En desarrollo: `./scripts/dev.sh` → `http://localhost:5173` (web) y `http://localhost:5080` (API).
 - **Primer acceso:** se crea el administrador. No hay cuentas predeterminadas ni datos de muestra.
 - **Flujo:** crear usuarios → registrar manillas con su zona y su minero (la credencial se muestra una sola vez) → configurar el dispositivo → las lecturas aparecen en **En vivo** → los mensajes llegan a **Mensajes**, **Vista general** y, si son críticos, a **Alertas**; las grabaciones llegan a **Voz** → los avisos pasan de **Pendiente** a **Entregado** y a **Leído** cuando el minero confirma con Enter.
 - **Reportes predefinidos de la manilla:** Ayuda, Todo bien, Hay derrumbe, Presencia de gas, Compañero herido, Necesito evacuar, Necesito suministros y Saliendo de la mina. Además, la manilla envía las alarmas automáticas **Alarma de CO** y **Alarma de temperatura** con el valor medido.

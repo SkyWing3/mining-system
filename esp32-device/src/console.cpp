@@ -45,7 +45,14 @@ std::string loadSettingsJson(mining::FileStore& store) {
     return mining::defaultSettingsJson();
 }
 
-void Console::begin() { xTaskCreatePinnedToCore(entry, "mining-console", 8192, this, 1, nullptr, 1); }
+Console::Console(ConsoleContext context) : ctx_(std::move(context)), lock_(hasher_, uptimeMs, saveConsoleFailures) {}
+
+void Console::begin() {
+    uint32_t failures = 0;
+    std::optional<mining::PasswordRecord> record = loadConsolePassword(failures);
+    lock_.load(record, failures);
+    xTaskCreatePinnedToCore(entry, "mining-console", 8192, this, 1, nullptr, 1);
+}
 
 void Console::entry(void* self) { static_cast<Console*>(self)->run(); }
 
@@ -53,6 +60,7 @@ void Console::run() {
     // One line buffer per connector, so input from both never mixes.
     std::string lines[kConsoleStreams];
     print("Consola de la manilla lista. Escribe help para ver los comandos.");
+    if (lock_.hasPassword()) print("Consola protegida: escribe unlock <contraseña>.");
     for (;;) {
         for (size_t index = 0; index < kConsoleStreams; ++index) {
             Stream& stream = consoleStream(index);
@@ -79,6 +87,69 @@ void Console::execute(const std::string& line) {
         help();
     } else if (line == "status") {
         status();
+    } else if (line == "unlock" || startsWith(line, "unlock ")) {
+        unlock(line.size() > 7 ? line.substr(7) : "");
+    } else if (line == "lock") {
+        lock_.lock();
+        print(lock_.hasPassword() ? "Consola bloqueada." : "La consola no tiene contraseña: password set <nueva> para protegerla.");
+    } else if (!lock_.unlocked()) {
+        print("Consola bloqueada. Escribe unlock <contraseña>.");
+    } else {
+        lock_.touch();
+        executeProtected(line);
+    }
+}
+
+void Console::unlock(const std::string& password) {
+    mining::Millis waitMs = 0;
+    switch (lock_.unlock(password, waitMs)) {
+        case mining::ConsoleLock::Result::Unlocked:
+            print("Consola desbloqueada. Se bloquea sola tras 5 min sin comandos, o con lock.");
+            break;
+        case mining::ConsoleLock::Result::NoPassword:
+            print("La consola no tiene contraseña.");
+            break;
+        case mining::ConsoleLock::Result::Wait:
+            print("Demasiados intentos. Espera " + std::to_string((waitMs + 999) / 1000) + " s.");
+            break;
+        case mining::ConsoleLock::Result::Wrong:
+            LOG_W("Consola: contraseña incorrecta (%u intentos fallidos)", static_cast<unsigned>(lock_.failures()));
+            print(waitMs > 0 ? "Contraseña incorrecta. Espera " + std::to_string((waitMs + 999) / 1000) + " s para otro intento."
+                             : std::string("Contraseña incorrecta."));
+            break;
+    }
+}
+
+void Console::password(const std::string& arguments) {
+    if (arguments == "clear") {
+        clearConsolePassword();
+        lock_.clearPassword();
+        LOG_W("Consola: contraseña quitada");
+        print("Contraseña quitada: la consola queda abierta a quien conecte un cable USB.");
+        return;
+    }
+    if (!startsWith(arguments, "set ")) {
+        print("Uso: password set <nueva> | password clear");
+        return;
+    }
+    mining::PasswordRecord record;
+    std::string error;
+    if (!lock_.setPassword(arguments.substr(4), record, error)) {
+        print("Error: " + error);
+        return;
+    }
+    if (!saveConsolePassword(record)) {
+        lock_.clearPassword();
+        print("Error: no se pudo guardar la contraseña en la flash.");
+        return;
+    }
+    LOG_I("Consola: contraseña configurada");
+    print("Contraseña guardada. La consola se bloquea tras 5 min sin comandos, con lock o al reiniciar.");
+}
+
+void Console::executeProtected(const std::string& line) {
+    if (line == "password" || startsWith(line, "password ")) {
+        password(trim(line.substr(8)));
     } else if (line == "config") {
         print(mining::maskedSettingsJson(ctx_.settingsJson));
         if (!ctx_.configError.empty()) print("Configuración inválida: " + ctx_.configError);
@@ -119,10 +190,13 @@ void Console::execute(const std::string& line) {
 
 void Console::help() {
     print("Comandos:");
-    print("  status                              Wi-Fi, central, colas, sensores y memoria");
+    print("  status                              Wi-Fi, central, cifrado, colas, sensores y memoria");
+    print("  unlock <contraseña> | lock          abre o bloquea la consola cuando tiene contraseña");
+    print("  password set <nueva> | clear        protege la consola (8 a 64 caracteres) o quita la contraseña");
     print("  config                              configuración actual (credenciales ocultas)");
     print("  config set {json}                   combina el JSON, lo valida, lo guarda y reinicia");
     print("                                      p. ej. config set {\"wifi\":{\"networks\":[{\"ssid\":\"Mina\",\"password\":\"...\"}]}}");
+    print("                                      cambiar url, ca_cert o allow_insecure pide también connection.api_key");
     print("  config reset                        vuelve a la configuración de fábrica");
     print("  calibrate co baseline [segundos]    línea base en aire limpio (60 s por defecto)");
     print("  calibrate co reference <ppm> [s]    con gas de referencia; guarda la calibración");
@@ -156,6 +230,24 @@ void Console::status() {
         print(std::string("Central: ") + (ctx_.link->connected() ? "conectada" : "sin enlace") +
               (ctx_.link->lastError().empty() ? "" : " (último error: " + ctx_.link->lastError() + ")"));
     }
+    if (ctx_.settings != nullptr && ctx_.settings->connection) {
+        const mining::ConnectionConfig& connection = *ctx_.settings->connection;
+        mining::CentralUrl central;
+        std::string error, summary;
+        mining::parseCentralUrl(connection.url, central, error);
+        if (!central.secure) {
+            print("Cifrado: NO, ws:// sin cifrar (connection.allow_insecure). La credencial viaja a la vista.");
+        } else if (connection.caCert.empty()) {
+            print("Cifrado: wss://, falta connection.ca_cert para verificar la central");
+        } else if (describeCaCert(connection.caCert, summary)) {
+            print("Cifrado: wss:// con TLS; la central debe presentar un certificado de " + summary);
+        } else {
+            print("Cifrado: connection.ca_cert no se pudo leer como certificado PEM");
+        }
+    }
+    print(std::string("Consola: ") + (!lock_.hasPassword() ? "sin contraseña (password set <nueva> para protegerla)"
+                                      : lock_.unlocked()   ? "protegida, desbloqueada"
+                                                           : "protegida, bloqueada"));
     if (ctx_.clock != nullptr) {
         std::optional<int64_t> now = ctx_.clock->now();
         print("Hora: " + (now ? mining::formatIso(*now) : std::string("sin sincronizar")) + ", arranque " +

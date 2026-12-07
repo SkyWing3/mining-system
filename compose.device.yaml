@@ -25,6 +25,13 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # Certificate of the central's authority (secrets/tls/ca.crt on the central), to verify wss://.
+      - type: bind
+        source: ./device/config/ca.crt
+        target: /etc/mining-device/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: /run/avahi-daemon/socket
         target: /run/avahi-daemon/socket

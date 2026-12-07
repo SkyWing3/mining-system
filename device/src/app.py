@@ -58,7 +58,8 @@ class Application:
 
         self.client = DeviceClient(connection, self.events, telemetry=self.hub.telemetry) if connection else None
         self.voices = VoiceQueue(connection.voice_outbox_path, settings.voice.max_pending) if connection and settings.voice.enabled else None
-        self.uploader = VoiceUploader(connection.voice_url, connection.api_key, self.voices, self.events) if self.voices else None
+        self.uploader = VoiceUploader(connection.voice_url, connection.api_key, self.voices, self.events,
+                                      ssl_context=connection.ssl_context()) if self.voices else None
         if recorder is None and settings.voice.enabled:
             voice = settings.voice
             recorder = SimulatedRecorder(voice.sample_rate, voice.max_seconds) if simulate else ArecordRecorder(voice.alsa_device, voice.sample_rate, voice.max_seconds)

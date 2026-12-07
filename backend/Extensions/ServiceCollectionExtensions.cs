@@ -21,6 +21,7 @@ public static class RateLimitPolicies
 {
     public const string Login = "login";
     public const string DeviceVoice = "device-voice";
+    public const string DeviceSocket = "device-socket";
 }
 
 public static class ServiceCollectionExtensions
@@ -34,6 +35,12 @@ public static class ServiceCollectionExtensions
         Directory.CreateDirectory(paths.DataDirectory);
         builder.Services.AddSingleton(paths);
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            // No "Server: Kestrel" banner; bodies above 1 MB are refused except where an endpoint allows more (voice).
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.MaxRequestBodySize = 1024 * 1024;
+        });
 
         builder.Services.AddDbContext<MiningDb>(db => db.UseMySQL(DatabaseSetup.ResolveConnectionString(options, paths)));
         builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(paths.KeysDirectory)).SetApplicationName("MiningSystem");
@@ -103,6 +110,14 @@ public static class ServiceCollectionExtensions
             limiter.AddPolicy(RateLimitPolicies.Login, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = options.LoginAttemptsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            limiter.AddPolicy(RateLimitPolicies.DeviceSocket, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = context.RequestServices.GetRequiredService<IOptions<MiningOptions>>().Value.Security.DeviceConnectionsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
             limiter.AddPolicy(RateLimitPolicies.DeviceVoice, context => RateLimitPartition.GetFixedWindowLimiter(
                 DeviceKeys.Hash(context.Request.Headers["X-Device-Key"].ToString()),
                 _ => new FixedWindowRateLimiterOptions

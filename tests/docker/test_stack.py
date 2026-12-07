@@ -9,6 +9,7 @@ import json
 import os
 import re
 import socket
+import ssl
 import subprocess
 import tarfile
 import tempfile
@@ -26,7 +27,12 @@ from websockets.exceptions import InvalidStatus
 from websockets.sync.client import connect
 
 ROOT = Path(__file__).resolve().parents[2]
-PASSWORD = 'Docker-Integration-2026!'
+PASSWORD = 'Stack-Integration-2026!'
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 class DockerStackTests(unittest.TestCase):
@@ -45,25 +51,21 @@ class DockerStackTests(unittest.TestCase):
         cls.project = 'mining-docker-test-' + uuid.uuid4().hex[:10]
         cls.secrets = tempfile.TemporaryDirectory(prefix='mining-mysql-secrets-')
         cls.addClassCleanup(cls.secrets.cleanup)
-        with socket.socket() as available:
-            available.bind(('127.0.0.1', 0))
-            cls.port = available.getsockname()[1]
+        cls.port, cls.http_port = cls.free_port(), cls.free_port()
         cls.environment = {
             **os.environ,
             'COMPOSE_PROJECT_NAME': cls.project,
-            'MINING_HTTP_PORT': str(cls.port),
+            'MINING_HTTPS_PORT': str(cls.port),
+            'MINING_HTTP_PORT': str(cls.http_port),
             'MINING_SECRETS_DIRECTORY': cls.secrets.name,
             # Same-origin access must work without relying on a CORS exception.
-            'MINING_PUBLIC_ORIGIN': 'http://unused-origin.invalid',
+            'MINING_PUBLIC_ORIGIN': 'https://unused-origin.invalid',
             'MINING_DOCKER_SUBNET': os.environ.get('MINING_TEST_SUBNET', '172.30.85.0/24'),
         }
-        cls.base = f'http://127.0.0.1:{cls.port}'
+        cls.base = f'https://127.0.0.1:{cls.port}'
         cls.host = f'franco-rasp4.local:{cls.port}'
-        cls.origin = f'http://{cls.host}'
+        cls.origin = f'https://{cls.host}'
         cls.cookies = http.cookiejar.CookieJar()
-        cls.client = urllib.request.build_opener(
-            urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(cls.cookies),
-        )
         cls.addClassCleanup(cls.compose, 'down', '--volumes', '--remove-orphans')
         with tempfile.TemporaryDirectory(prefix='mining-start-test-') as outside_repository:
             started = subprocess.run(
@@ -74,11 +76,23 @@ class DockerStackTests(unittest.TestCase):
             raise RuntimeError(f'start.sh failed:\n{started.stdout}\n{started.stderr}')
         if 'Mining System listo: ' not in started.stdout:
             raise RuntimeError('start.sh did not report successful startup')
+        # start.sh created the local CA: trust only it, as a browser with the CA installed would.
+        cls.tls = ssl.create_default_context(cafile=str(Path(cls.secrets.name) / 'tls/ca.crt'))
+        cls.client = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=cls.tls),
+            urllib.request.HTTPCookieProcessor(cls.cookies),
+        )
         status, _, body = cls.call('/api/auth/setup', 'POST', {
             'name': 'Docker Administrator', 'email': 'docker@test.invalid', 'password': PASSWORD,
         })
         if status != 200:
             raise RuntimeError(f'Test setup failed: HTTP {status}, {body}')
+
+    @staticmethod
+    def free_port():
+        with socket.socket() as available:
+            available.bind(('127.0.0.1', 0))
+            return available.getsockname()[1]
 
     @classmethod
     def call(cls, path, method='GET', body=None, headers=None):
@@ -112,7 +126,7 @@ class DockerStackTests(unittest.TestCase):
         # Use the actual mDNS Host/Origin while connecting to the local test port.
         tcp = socket.create_connection(('127.0.0.1', cls.port), timeout=5)
         return connect(
-            f'ws://{cls.host}{path}', sock=tcp, origin=origin,
+            f'wss://{cls.host}{path}', sock=tcp, ssl=cls.tls, server_hostname='franco-rasp4.local', origin=origin,
             additional_headers=headers, proxy=None, open_timeout=5, close_timeout=1,
         )
 
@@ -125,6 +139,49 @@ class DockerStackTests(unittest.TestCase):
             if '{}' not in browser.recv(timeout=5):
                 raise RuntimeError('SignalR handshake failed')
             yield browser
+
+    def test_00_only_tls_reaches_the_central(self):
+        plain = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        def http_get(path):
+            try:
+                response = plain.open(urllib.request.Request(f'http://127.0.0.1:{self.http_port}{path}', headers={'Host': 'franco-rasp4.local'}), timeout=5)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                return response.status, response.headers
+        status, headers = http_get('/mensajes?x=1')
+        self.assertEqual(status, 301)
+        self.assertEqual(headers['Location'], 'https://franco-rasp4.local/mensajes?x=1')
+        self.assertEqual(http_get('/api/auth/status')[0], 403)
+        self.assertEqual(http_get('/health')[0], 200)
+        # A bracelet configured with ws:// gets no socket.
+        tcp = socket.create_connection(('127.0.0.1', self.http_port), timeout=5)
+        with self.assertRaises(InvalidStatus) as refused:
+            connect('ws://franco-rasp4.local/ws/device', sock=tcp, proxy=None, open_timeout=5,
+                    additional_headers={'X-Device-Key': '0' * 64}).close()
+        self.assertEqual(refused.exception.response.status_code, 403)
+        # HTTPS: certificate of the local CA, HSTS and the browser security headers on the page and the API.
+        status, headers, _ = self.call('/')
+        self.assertEqual(status, 200)
+        self.assertIn('max-age=', headers['Strict-Transport-Security'])
+        self.assertIn("script-src 'self'", headers['Content-Security-Policy'])
+        self.assertEqual(headers['X-Frame-Options'], 'DENY')
+        self.assertEqual(headers['Server'], 'nginx')  # Without the version.
+        status, headers, _ = self.call('/api/auth/status')
+        self.assertEqual(status, 200)
+        self.assertIn('max-age=', headers['Strict-Transport-Security'])
+        self.assertIn("default-src 'none'", headers['Content-Security-Policy'])
+        # The suite the ESP32 negotiates (TLS 1.2, ECDHE-ECDSA with AES-GCM) is offered.
+        bracelet = ssl.create_default_context(cafile=str(Path(self.secrets.name) / 'tls/ca.crt'))
+        bracelet.maximum_version = ssl.TLSVersion.TLSv1_2
+        bracelet.set_ciphers('ECDHE-ECDSA-AES128-GCM-SHA256')
+        with socket.create_connection(('127.0.0.1', self.port), timeout=5) as tcp:
+            with bracelet.wrap_socket(tcp, server_hostname='franco-rasp4.local') as tls:
+                self.assertEqual(tls.version(), 'TLSv1.2')
+        # A certificate from another authority is not accepted.
+        with socket.create_connection(('127.0.0.1', self.port), timeout=5) as tcp:
+            with self.assertRaises(ssl.SSLCertVerificationError):
+                ssl.create_default_context().wrap_socket(tcp, server_hostname='franco-rasp4.local')
 
     def test_01_react_routes_api_and_login(self):
         status, headers, html = self.call('/')
@@ -143,7 +200,8 @@ class DockerStackTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('httponly', headers['Set-Cookie'].lower())
         self.assertIn('samesite=strict', headers['Set-Cookie'].lower())
-        self.assertEqual(self.call('/api/overview', headers={'Origin': 'http://foreign.invalid'})[0], 403)
+        self.assertEqual(self.call('/api/overview', headers={'Origin': 'https://foreign.invalid'})[0], 403)
+        self.assertIn('secure', headers['Set-Cookie'].lower())
         self.assertEqual(self.call('/api/auth/login', 'POST', {}, {'X-Mining-Client': ''})[0], 403)
 
     def test_02_device_to_browser_websockets(self):
@@ -204,7 +262,8 @@ class DockerStackTests(unittest.TestCase):
             'Host': self.host, 'Content-Type': 'audio/wav', 'X-Device-Key': self.device_key,
             'X-Client-Message-Id': uuid.uuid4().hex, 'X-Recorded-At': datetime.now(timezone.utc).isoformat(),
         })
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=15) as response:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=self.tls))
+        with opener.open(request, timeout=15) as response:
             self.assertEqual(response.status, 201)
             voice = json.loads(response.read())['voice']
         self.assertEqual(voice['durationMs'], 45000)

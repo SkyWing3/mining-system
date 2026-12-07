@@ -18,6 +18,7 @@
 !device/requirements.txt
 !device/Dockerfile
 !infra/docker/nginx.conf
+!infra/docker/security-headers.conf
 
 # Also exclude generated/secret files if placed inside an allowed source tree.
 **/bin/**

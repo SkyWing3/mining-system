@@ -8,6 +8,7 @@ public enum DomainErrorKind
     NotFound,
     Conflict,
     TooLarge,
+    Locked,
 }
 
 // Business rule violations; the API translates them to HTTP status codes with { message }.
@@ -21,4 +22,5 @@ public sealed class DomainException(DomainErrorKind kind, string message) : Exce
     public static DomainException NotFound(string message) => new(DomainErrorKind.NotFound, message);
     public static DomainException Conflict(string message) => new(DomainErrorKind.Conflict, message);
     public static DomainException TooLarge(string message) => new(DomainErrorKind.TooLarge, message);
+    public static DomainException Locked(string message) => new(DomainErrorKind.Locked, message);
 }

@@ -59,9 +59,16 @@ struct ButtonsConfig {
     double bounceSeconds = 0.08;
 };
 
+// Tamaño máximo del certificado PEM de la autoridad de la central.
+constexpr size_t kMaxCaCertBytes = 4096;
+
 struct ConnectionConfig {
     std::string url;
     std::string apiKey;
+    // Certificado (PEM) de la autoridad que firmó el de la central: wss:// solo acepta esa central.
+    std::string caCert;
+    // Permite ws:// sin cifrar (una central antigua sin TLS). Desactivado por defecto.
+    bool allowInsecure = false;
     double heartbeatSeconds = 20;
     double telemetrySeconds = 2;
 

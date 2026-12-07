@@ -1,12 +1,14 @@
 // Consola serie (115200 baudios): estado, configuración y calibración del CO.
 //
 // Reemplaza a la edición de settings.json por SSH y a tools/calibrate_co.py de
-// la versión para Raspberry Pi. Escribe `help` para ver los comandos.
+// la versión para Raspberry Pi. Escribe `help` para ver los comandos. Con
+// `password set` queda protegida: bloqueada, solo responde help, status y unlock.
 #pragma once
 
 #include <string>
 
 #include "mining/alerts.h"
+#include "mining/console_lock.h"
 
 #include "mining/file_store.h"
 #include "mining/outbox.h"
@@ -14,6 +16,7 @@
 #include "mining/settings.h"
 #include "mining/voice_queue.h"
 #include "mining/wallclock.h"
+#include "security.h"
 
 namespace device {
 
@@ -42,13 +45,17 @@ struct ConsoleContext {
 
 class Console {
 public:
-    explicit Console(ConsoleContext context) : ctx_(std::move(context)) {}
+    explicit Console(ConsoleContext context);
     void begin();
 
 private:
     static void entry(void* self);
     void run();
     void execute(const std::string& line);
+    // Commands that need the console unlocked.
+    void executeProtected(const std::string& line);
+    void unlock(const std::string& password);
+    void password(const std::string& arguments);
     void help();
     void status();
     void i2cScan();
@@ -62,6 +69,8 @@ private:
     void saveCalibration(const mining::CoCalibration& calibration);
 
     ConsoleContext ctx_;
+    MbedPasswordHasher hasher_;
+    mining::ConsoleLock lock_;
     double baselineVolts_ = -1;
 };
 

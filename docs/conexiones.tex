@@ -423,9 +423,11 @@ Zero 2 W requiere Wi-Fi de 2,4 GHz y la Pi 4 puede usar Ethernet al mismo
 router. No se unen sus GPIO ni se necesitan cables entre las dos placas. La Pi 4
 ejecuta la central con Docker (\texttt{./start.sh}); consultar
 \texttt{README.md} y \texttt{docs/docker.md}. Registrar un minero y una manilla
-en la web, copiar su credencial en \texttt{connection.api\_key} e indicar
-\texttt{ws://franco-rasp4.local/ws/device} (o la IP de la central) en
-\texttt{connection.url}. Los reportes sin confirmar permanecen en una cola
+en la web, copiar su credencial en \texttt{connection.api\_key}, indicar
+\texttt{wss://franco-rasp4.local/ws/device} (o la IP de la central) en
+\texttt{connection.url} y copiar el certificado de la autoridad de la central
+(\texttt{secrets/tls/ca.crt}) para \texttt{connection.ca\_file}; la conexión
+viaja cifrada y verificada (ver \texttt{docs/seguridad.md}). Los reportes sin confirmar permanecen en una cola
 archivos JSON locales hasta recibir la confirmación del servidor.
 
 \section{Preparar Raspberry Pi OS y acceder por SSH}

@@ -52,6 +52,7 @@ export const usersApi = {
   list: (signal?: AbortSignal) => get<User[]>('/users', signal),
   create: (body: UserInput) => post<User>('/users', body),
   update: (id: string, body: UserInput) => put<User>(`/users/${id}`, body),
+  unlock: (id: string) => post<User>(`/users/${id}/unlock`),
 }
 
 export const devicesApi = {
