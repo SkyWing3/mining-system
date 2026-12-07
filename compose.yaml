@@ -37,6 +37,8 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     restart: unless-stopped
+    # dotnet must not be PID 1: as PID 1 a crash can leave it alive and deaf, and Docker never restarts it.
+    init: true
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Urls: http://0.0.0.0:8080

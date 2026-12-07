@@ -1,5 +1,7 @@
+using System.Net.Sockets;
 using Microsoft.EntityFrameworkCore;
 using MiningSystem.Data;
+using MySql.Data.MySqlClient;
 using MiningSystem.Middleware;
 using MiningSystem.Realtime;
 
@@ -17,13 +19,33 @@ public static class ApplicationBuilderExtensions
             await File.WriteAllTextAsync(schemaPath, db.Database.GenerateCreateScript());
             return true;
         }
-        await db.Database.MigrateAsync();
+        await MigrateWhenReachableAsync(db, app.Logger);
         if (app.Configuration["import-legacy"] is { } importPath)
         {
             await LegacyImport.Run(db, importPath);
             return true;
         }
         return false;
+    }
+
+    // After a reboot Docker restarts every container at once and ignores depends_on,
+    // so MySQL may not be accepting connections yet: wait for it instead of failing.
+    private static async Task MigrateWhenReachableAsync(MiningDb db, ILogger logger)
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(3);
+        while (true)
+        {
+            try
+            {
+                await db.Database.MigrateAsync();
+                return;
+            }
+            catch (MySqlException e) when (e.InnerException is SocketException && DateTime.UtcNow < deadline)
+            {
+                logger.LogWarning("MySQL todavía no acepta conexiones ({Reason}); reintento en 3 s.", e.InnerException.Message);
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+        }
     }
 
     public static WebApplication UseMining(this WebApplication app)
