@@ -71,17 +71,8 @@ export const TelemetryModal = memo(function TelemetryModal({ device, live, close
           </>
         ) : (
           <div className="empty">
-            {metric.key === 'batteryPercent' ? (
-              <>
-                <p className="empty-title">Sin medición de batería</p>
-                <p>El circuito actual de la manilla no mide la batería; por eso se muestra «Sin sensor».</p>
-              </>
-            ) : (
-              <>
-                <p className="empty-title">Sin lecturas de este sensor</p>
-                <p>Las mediciones aparecerán cuando la manilla las envíe.</p>
-              </>
-            )}
+            <p className="empty-title">Sin lecturas de este sensor</p>
+            <p>Las mediciones aparecerán cuando la manilla las envíe.</p>
           </div>
         )}
         <p className="form-hint">

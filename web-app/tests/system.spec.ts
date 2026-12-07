@@ -22,7 +22,7 @@ async function send(code: string, telemetry = false) {
   try {
     await new Promise<void>((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject) })
     const response = new Promise<string>((resolve, reject) => { socket.once('message', data => resolve(data.toString())); socket.once('error', reject) })
-    socket.send(JSON.stringify(telemetry ? { type: 'telemetry', temperatureC: 28.6, gasPpm: 410, batteryPercent: 86 } : { type: 'message', code, clientMessageId: `browser-${++nextId}`, sentAt: new Date().toISOString() }))
+    socket.send(JSON.stringify(telemetry ? { type: 'telemetry', temperatureC: 28.6, gasPpm: 410 } : { type: 'message', code, clientMessageId: `browser-${++nextId}`, sentAt: new Date().toISOString() }))
     expect(JSON.parse(await response).type).toBe('ack')
   } finally { socket.close() }
 }

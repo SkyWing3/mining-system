@@ -25,7 +25,6 @@ export interface Reading {
   objectTemperatureC: number | null
   gasPpm: number | null
   gasVoltage: number | null
-  batteryPercent: number | null
   level: AlertLevel
   simulated: boolean
   receivedAt: string

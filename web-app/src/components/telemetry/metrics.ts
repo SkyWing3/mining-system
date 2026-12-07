@@ -2,7 +2,7 @@ import type { Reading } from '../../types/domain'
 import { parseDate } from '../../utils/format'
 import type { ChartPoint } from './LineChart'
 
-export type MetricKey = 'temperatureC' | 'objectTemperatureC' | 'gas' | 'batteryPercent'
+export type MetricKey = 'temperatureC' | 'objectTemperatureC' | 'gas'
 
 export interface Metric {
   key: MetricKey
@@ -23,7 +23,6 @@ export function metricsFor(readings: Reading[]): Metric[] {
     calibrated
       ? { key: 'gas', label: 'CO', description: 'CO', unit: 'ppm', decimals: 0, value: reading => reading.gasPpm }
       : { key: 'gas', label: 'CO (sin calibrar)', description: 'tensión del sensor de CO', unit: 'V', decimals: 3, value: reading => reading.gasVoltage },
-    { key: 'batteryPercent', label: 'Batería', description: 'batería', unit: '%', decimals: 0, value: reading => reading.batteryPercent },
   ]
 }
 

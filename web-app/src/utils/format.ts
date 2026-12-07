@@ -65,10 +65,6 @@ export function temperature(value: number | null | undefined) {
   return value == null ? '—' : `${value.toFixed(1)} °C`
 }
 
-export function percent(value: number | null | undefined) {
-  return value == null ? '—' : `${value.toFixed(0)} %`
-}
-
 // SEN0564 values are ppm only after calibration; otherwise the raw voltage is shown as such.
 export function gas(reading: Pick<Reading, 'gasPpm' | 'gasVoltage'> | null | undefined) {
   if (reading?.gasPpm != null) return `${reading.gasPpm.toFixed(0)} ppm`

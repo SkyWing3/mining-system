@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
-import { Battery, ChevronRight, CircleHelp, Radio, Thermometer, Wind } from 'lucide-react'
+import { ChevronRight, CircleHelp, Radio, Thermometer, Wind } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { devicesApi } from '../api/endpoints'
 import { isTransient } from '../api/client'
@@ -11,7 +11,7 @@ import { useNow, useNowCheck } from '../realtime/clock'
 import { LIVE_WINDOW_MS } from '../realtime/liveTelemetry'
 import type { LiveSeries } from '../realtime/liveTelemetry'
 import type { Device, Page, Reading } from '../types/domain'
-import { elapsed, gas, isUncalibrated, parseDate, percent, temperature } from '../utils/format'
+import { elapsed, gas, isUncalibrated, parseDate, temperature } from '../utils/format'
 import { levelRank } from '../utils/levels'
 
 // A device sends a reading every ~2 s; after 10 s without one the card is marked as stale.
@@ -120,10 +120,6 @@ const LiveCard = memo(function LiveCard({ device, readings, inspect }: { device:
       <footer>
         <div className="live-footer-info">
           <Freshness reading={reading} stale={stale} />
-          <span className="live-battery">
-            <Battery size={15} aria-hidden="true" />
-            Batería: {reading?.batteryPercent == null ? 'Sin sensor' : percent(reading.batteryPercent)}
-          </span>
         </div>
         <button className="text-button" onClick={() => inspect(device)}>Ver gráfico<ChevronRight size={15} /></button>
       </footer>

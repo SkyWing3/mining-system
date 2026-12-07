@@ -1,11 +1,11 @@
 import { memo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Battery, CircleHelp, Cpu, Edit3, Eye, KeyRound, MapPin, Megaphone, Plus, Thermometer, Wind } from 'lucide-react'
+import { CircleHelp, Cpu, Edit3, Eye, KeyRound, MapPin, Megaphone, Plus, Thermometer, Wind } from 'lucide-react'
 import { DeviceStatus, LevelBadge, ReadingOrigin } from '../components/devices/DeviceIndicators'
 import { Empty } from '../components/ui/Feedback'
 import { SearchField, Tooltip } from '../components/ui/controls'
 import type { Device } from '../types/domain'
-import { date, gas, isUncalibrated, percent, temperature } from '../utils/format'
+import { date, gas, isUncalibrated, temperature } from '../utils/format'
 
 export function DevicesPage({ devices, edit, rotate, inspect, notify, add }: {
   devices: Device[]
@@ -85,7 +85,6 @@ const DeviceRow = memo(function DeviceRow({ device, inspect, notify, edit, rotat
           <span className="reading-cell"><Wind size={15} aria-hidden="true" /><span className="reading-label">{isUncalibrated(device.reading) ? 'CO (sin calibrar)' : 'CO'}</span><span className="mono">{gas(device.reading)}</span></span>
           <span className="reading-cell"><Thermometer size={15} aria-hidden="true" /><span className="reading-label">Ambiente</span><span className="mono">{temperature(device.reading?.temperatureC)}</span></span>
           <span className="reading-cell"><Thermometer size={15} aria-hidden="true" /><span className="reading-label">Objeto</span><span className="mono">{temperature(device.reading?.objectTemperatureC)}</span></span>
-          <span className="reading-cell"><Battery size={16} aria-hidden="true" /><span className="reading-label">Batería</span><span className="mono">{!device.reading ? '—' : device.reading.batteryPercent == null ? 'Sin sensor' : percent(device.reading.batteryPercent)}</span></span>
           <ReadingOrigin reading={device.reading} />
         </div>
       </td>
